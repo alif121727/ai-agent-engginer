@@ -475,3 +475,28 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
 - `npm test` = `node --experimental-strip-types tests/run.ts`, 189 pemeriksaan.
   Untuk membuktikan uji baru menggigit: kembalikan kode lama sementara, jalankan,
   pastikan gagal, lalu pulihkan.
+
+## Reset sandbox & preflight (2026-11-28)
+- Satu perintah pemulihan: `bash scripts/ensure-tools.sh` (ffmpeg+ffprobe+Piper)
+  lalu `bash scripts/preflight.sh`. Ini juga mengingatkan `pip install -r
+  requirements-dev.txt` bila pytest hilang (reset menghapus paket pip).
+- `ensure-tools.sh` sekarang mencari `tools/bin`, `/workspace/tools/bin`,
+  `/opt/piper/bin`; dulu hanya static_ffmpeg/imageio → laporan "ffmpeg belum
+  lengkap" palsu.
+- **Jangan menaruh `tools/venv/bin` di depan PATH**: venv hanya berisi
+  piper-tts, `python3` jadi tanpa pytest. Pakai `PIPER_BIN` (+ `PIPER_MODEL`).
+- `src/core/preflight.ts` (+ `scripts/preflight.sh`, `logs/preflight.json`):
+  cek alat, saldo LLM (cache 10 mnt), kunci video, klaim fotoreal. Blokir hanya
+  bila `REQUIRE_*`/`PHOTOREAL_REQUIRED=1`. Worker memanggilnya saat start.
+- `llmReady()` fail-closed hanya untuk saldo 0 / kunci ditolak; balasan tanpa
+  `is_available` = tidak diketahui (jangan blokir). Kode alasan stabil:
+  `no_llm_key`, `deepseek_http_402_balance_zero`, `llm_key_rejected`,
+  `llm_timeout`, `llm_failed`, `missing_paid_video_key`.
+- Metadata jujur: `script.json` (`script_source`, `fallback_reason`,
+  `llm_balance_usd`), `render-result.json`/`meta.json` (`video_provider`,
+  `renderer`, `photoreal:false`). Uji terima T21 (kini 21/21) menolak klaim
+  fotoreal.
+- Render hero deterministik (byte identik); `--no-audio` menghasilkan berkas
+  berbeda — jangan dipakai untuk meta `hero.mp4`.
+- Fly: health `ai-agent-engginer.fly.dev` 404 & `studio-ai-otomotif.fly.dev`
+  tak menjawab; `FLY_API_TOKEN` tidak tersedia → redeploy menunggu token.

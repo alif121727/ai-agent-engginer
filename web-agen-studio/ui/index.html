@@ -48,12 +48,23 @@ jalan mengecil ke horizon, bangunan dan mobil lain punya kedalaman. Bukan slides
 </div>
 
 <div class="card">
+  <h2>Yang berubah di versi ini</h2>
+  <ul>
+    <li>Warna: langit tiga lapis (indigo &rarr; ungu &rarr; jingga kota), grade teal di bayangan dan hangat di sorotan.</li>
+    <li>Detail kota: papan neon berwarna, teras bangunan, tandon, antena, pagar pembatas, kolam lampu jalan.</li>
+    <li>Aspal basah: pantulan mobil, pantulan lampu kota, bayangan lembut di bawah tiap mobil.</li>
+    <li>Suara: mesin 5 gigi, desis ban kiri-kanan, angin, dengung kota, dan whoosh tiap mobil yang disalip (stereo).</li>
+    <li>Teks di layar: lima kalimat pendek + tagline penutup, tanpa angka karangan.</li>
+  </ul>
+</div>
+
+<div class="card">
   <h2>Gerbang video (dibaca dari file, bukan dari niat kode)</h2>
   <table>
     <tr><th>Pemeriksaan</th><th>Hasil</th><th>Status</th></tr>
     <tr><td>Durasi</td><td class="v">30,0 detik</td><td class="ok">lulus</td></tr>
     <tr><td>Codec / resolusi</td><td class="v">h264 / 1920&times;1080</td><td class="ok">lulus</td></tr>
-    <tr><td>Audio</td><td class="v">ada (mesin + angin)</td><td class="ok">lulus</td></tr>
+    <tr><td>Audio</td><td class="v">ada (mesin 5 gigi, ban, angin, kota)</td><td class="ok">lulus</td></tr>
     <tr><td>Gerak antar frame 10,0 vs 10,1 dtk</td><td class="v">13,85</td><td class="ok">lulus</td></tr>
     <tr><td>Menyalip</td><td class="v">4 kali</td><td class="ok">lulus</td></tr>
     <tr><td>Hero sendirian setelah detik 23</td><td class="v">ya</td><td class="ok">lulus</td></tr>
@@ -74,9 +85,9 @@ jalan mengecil ke horizon, bangunan dan mobil lain punya kedalaman. Bukan slides
 <div class="card">
   <h2>Yang jujur belum ada</h2>
   <ul>
-    <li>Model mobil masih low-poly dari quad (bodi, kaca miring, roda kotak), belum permukaan melengkung.</li>
-    <li>Belum ada refleksi aspal dinamis atau bayangan berbayang lembut.</li>
-    <li>Narasi suara belum aktif di video ini (hanya audio mesin + angin); bisa dimatikan/dinyalakan.</li>
+    <li>Bodi melengkung tapi masih dari pita datar &mdash; belum kurva halus (NURBS).</li>
+    <li>Pantulan aspal sudah ada, tapi belum mengikuti riak air; ban masih kotak.</li>
+    <li>Tidak ada suara orang. Narasi hanya dibuat kalau diminta lewat <code>--narasi</code>.</li>
     <li>Angka di halaman ini dari render terakhir; tidak ada klaim performa yang tidak diukur.</li>
   </ul>
 </div>

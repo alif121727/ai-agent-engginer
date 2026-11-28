@@ -423,3 +423,22 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   yang menyajikan `dist/`.
 - Bayangan mobil: elips 1,0×96 + 1,16×32 alpha. Skala 1,5 membuat noda abu-abu
   besar di samping bodi karena terlihat di luar siluet mobil.
+
+## Deploy Fly (28-11-2026, selesai)
+- App nyata user: **`ai-agent-engginer`** (org `personal`,
+  aliffadilah966@gmail.com, region `sin`, machine shared-cpu-2x/2048MB).
+  `fly.toml` sudah diarahkan ke nama ini; app `studio-agen-video` tidak dipakai.
+- Token user berbentuk `FlyV1 fm2_…` (deploy token, `@tokens.fly.io`), dipakai
+  lewat `FLY_API_TOKEN`. App sempat `suspended`; `flyctl machine start <id>`
+  menghidupkan lagi tanpa ubah billing.
+- **`--remote-only` (builder Depot) macet tanpa pesan** setelah semua layer
+  ter-push (proses idle 10+ menit, log tidak bertambah). Yang berhasil:
+  `sudo -E HOME=/root FLY_API_TOKEN=… PATH=/usr/local/bin:/usr/bin:/bin
+  tools/bin/flyctl deploy -a ai-agent-engginer --local-only --ha=false --yes`
+  (~100 dtk, image 647 MB, lease lama "lease not found" itu wajar).
+- Verifikasi deploy: `curl -I …/hero.mp4` harus `24262632`; `/api/status`
+  harus `gerbang.lulus=true`. Jangan percaya "Visit your newly deployed app".
+- `auto_stop_machines = stop`, `min_machines_running = 0` → mesin tidur saat
+  sepi dan `machine list` menampilkan `stopped` walau deploy sehat.
+- flyctl dipasang di `web-agen-studio/tools/bin/flyctl` (gitignored lewat
+  `.dockerignore`, 108 MB — jangan ikut konteks Docker).

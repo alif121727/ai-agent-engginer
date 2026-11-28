@@ -1,6 +1,6 @@
 # Target deploy Fly.io. Belum pernah dijalankan dari sandbox ini karena tidak
 # ada FLY_API_TOKEN; berkas ini supaya `fly deploy` bisa langsung dipakai.
-app = "studio-agen-video"
+app = "ai-agent-engginer"
 primary_region = "sin"
 
 [build]

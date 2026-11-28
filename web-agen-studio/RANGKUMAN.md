@@ -173,7 +173,7 @@ ditandai selesai tanpa berkas bukti.
 |---|---|---|
 | 126 fitur otonom (Planner/Builder/QA/Deploy) | butuh mesin perencanaan & evaluasi, bukan satu putaran | dikerjakan bertahap |
 | Mobil sekelas aset game | mesh prosedural (quad + painter's algorithm) sudah bercabin, bercahaya, roda berputar; belum ada refleksi PBR/tekstur | ada aset glTF/Blender |
-| Deploy Fly sungguhan | tidak ada `FLY_API_TOKEN` di sesi ini | token diberikan (`fly deploy` sudah siap) |
+| Deploy Fly sungguhan | **selesai 28-11-2026**: release v12 di app `ai-agent-engginer`, https://ai-agent-engginer.fly.dev | — |
 | Riwayat git 87 MB | `dist/` + model `.onnx` masuk commit `0daeb5e` | izin force push |
 
 ---
@@ -226,7 +226,7 @@ Setelah diuji, empat di antaranya ternyata bisa:
 |---|---|
 | "Suara natural tidak bisa, edge-tts 403" | **gTTS jalan** (translate.google.com 200). Sekarang jadi mesin utama; WER 0,0 di 4 dari 5 frasa. |
 | "Teks AI tidak bisa, saldo OpenAI 0" | **LLM lokal jalan**: llama-cpp-python + Qwen2.5-1.5B-Instruct (986 MB), menghasilkan 5 baris + tagline, lolos validasi setelah 3 percobaan. Kualitas tulisannya masih di bawah naskah tangan, jadi tidak dipakai untuk video ini. |
-| "Deploy belum bisa" | **Image Docker dibangun dan diuji**: 643 MB, `/`, `/hero.mp4`, `/hero-narasi.mp4`, `/kantor.html`, `/api/status` semua 200. `fly.toml` siap; tinggal token. |
+| "Deploy belum bisa" | **Sudah live di Fly**: https://ai-agent-engginer.fly.dev (release v12, image 647 MB). `/hero.mp4` 24.262.632 B, `/hero-narasi.mp4`, `/kantor.html`, `/api/status` gerbang lulus. |
 | "Narasi berisiko, lebih baik tidak ada" | **Narasi tervalidasi** ditambahkan sebagai berkas terpisah (`hero-narasi.mp4`), dengan bukti korelasi 0,819 dan 5/5 scene lebih keras. |
 | "Lalu lintas realistis tidak bisa tanpa fisika penuh" | **Bisa**: tiap mobil punya kecepatan sendiri, hero mengerem/menyalip hanya kalau celah aman. 900 frame diperiksa, 0 tabrakan, jarak minimum 12,44 m. |
 | "Naskah 7B tidak muat di sandbox" | **Muat**: Qwen2.5-7B-Instruct Q4_K_M (4,68 GB) jalan di CPU dan lolos validasi pada percobaan pertama. |
@@ -258,13 +258,23 @@ Yang **tetap** tidak bisa: mobil sekelas aset game (butuh glTF/tekstur),
 - Versi bernarasi: …/hero-narasi.mp4
 - UI 4 ruang: …/kantor.html
 - Kontainer (port 12001): https://work-2-dqfkjmazfavmzfjk.prod-runtime.all-hands.dev/
+- Fly: https://ai-agent-engginer.fly.dev/
 - Berkas ini: …/RANGKUMAN.md
 
 ---
 
 ## 11. Langkah berikutnya
 
-1. Isi `FLY_API_TOKEN` → `fly deploy` (berkas sudah siap, image sudah terbukti).
+1. Deploy ulang ke Fly setelah render baru:
+   ```bash
+   export FLY_API_TOKEN=<token>
+   sudo -E HOME=/root FLY_API_TOKEN="$FLY_API_TOKEN" PATH=/usr/local/bin:/usr/bin:/bin \
+     ./tools/bin/flyctl deploy -a ai-agent-engginer --local-only --ha=false --yes
+   ```
+   Builder depot (`--remote-only`) sempat berhenti tanpa pesan setelah layer
+   ter-push; build lokal (`--local-only`, butuh `sudo` untuk docker) selesai
+   sekitar 100 dtk. Cocokkan `Content-Length` `/hero.mp4` dengan
+   `ls -la dist/hero.mp4` sebelum menyimpulkan deploy berhasil.
 2. Tulis ulang riwayat git supaya 87 MB hilang (butuh izin).
 3. Tekstur/vinil + refleksi bodi (butuh aset gambar, bukan kode).
 4. Fitur QA: Lighthouse, link checker, uji 404.

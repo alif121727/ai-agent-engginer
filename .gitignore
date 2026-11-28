@@ -38,3 +38,6 @@ assets/tts/*.onnx.json
 # Pratinjau lokal car-chase (video sudah di-commit di assets/car-chase/).
 # Dibuat ulang oleh scripts/preview-car-chase.sh; tidak perlu masuk git.
 public/media/
+
+# Biner lokal (flyctl 112 MB) — jangan masuk repo; .dockerignore juga mengecualikan.
+web-agen-studio/tools/

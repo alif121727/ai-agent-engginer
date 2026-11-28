@@ -1,7 +1,19 @@
-# Model LLM lokal 986 MB tidak ikut image; pipeline teks jatuh ke naskah tulisan tangan.
+# Model LLM lokal 5,3 GB tidak ikut image; pipeline teks jatuh ke naskah
+# tulisan tangan bila modelnya tidak ada.
 assets/llm/
 assets/tts/*.onnx
 **/__pycache__/
 logs/acceptance.*
 logs/features.md
 logs/voice-check.*
+# Biner & hasil build lokal: tidak dipakai di dalam image (dist dibangun
+# ulang oleh Dockerfile), dan tools/ berisi flyctl 108 MB.
+tools/
+dist/
+netlify-site/
+node_modules/
+.agent_tmp/
+out/audio/
+out/video/*.parts/
+*.tmp
+*.mp4.tmp.mp4

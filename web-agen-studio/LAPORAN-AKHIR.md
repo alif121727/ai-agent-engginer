@@ -119,7 +119,10 @@ features.md, voice-check.md|json, deploy-manifest.json}`.
 5. **Bodi belum bertekstur** (belum NURBS/PBR; roda sudah berputar, kaca dan
    lampu sudah terpisah, tapi tidak ada vinil/refleksi bodi).
 6. **Planner/Builder/Deploy belum otonom**; tombol "Setujui & kirim" simulasi.
-7. **Deploy Fly** belum dijalankan. Target aktif: server statis lokal port 12000.
+7. **Deploy Fly sudah jalan** (v12, 28-11-2026):
+   https://ai-agent-engginer.fly.dev — `/hero.mp4` 24.262.632 B,
+   `/api/status` gerbang lulus. Machine berhenti sendiri saat sepi
+   (`auto_stop_machines = stop`); permintaan pertama membangunkannya.
 
 ---
 

@@ -391,3 +391,9 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   (saldo 0) -> teks video ditulis tangan di `data/tagline.json`.
 - Pagar pembatas 3D: lewati segmen z<6,5 m (kalau tidak, jadi dinding raksasa).
 - `postfx.grade` butuh clamp luma; pangkat pecahan NaN -> frame hitam.
+- edge-tts 403 permanen di sandbox -> TTS = piper (model `id_ID-news_tts-medium`).
+- faster-whisper + av baru bentrok; dekode audio lewat ffmpeg f32le lalu
+  `model.transcribe(ndarray)`. Ini cara STT balik untuk WER.
+- Pole `narasi_info` harus diinisialisasi sebelum cabang `--no-audio`.
+- Segmen video ditulis `.tmp.mp4` + `os.replace`; resume cek ffprobe.
+- Jangan `git add -A` sebelum memastikan `dist/` dan `assets/tts/*.onnx` diabaikan.

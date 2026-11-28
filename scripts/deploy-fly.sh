@@ -55,7 +55,10 @@ else
 fi
 
 say "volume $VOLUME"
-if ! "$FLY" volumes list -a "$APP" 2>/dev/null | awk '{print $1}' | grep -qx "$VOLUME"; then
+# Tabel `volumes list` memakai kotak + header, jadi `awk '{print $1}'` tidak
+# pernah cocok dan skrip mencoba membuat volume kedua (kena kuota 20 GB).
+# `--json` memberi nama yang bisa dicocokkan langsung.
+if ! "$FLY" volumes list -a "$APP" --json 2>/dev/null | grep -q "\"name\": *\"$VOLUME\""; then
   "$FLY" volumes create "$VOLUME" --size 10 --region "$REGION" -a "$APP" --yes || exit 1
 else
   echo "volume sudah ada, dilewati"
@@ -102,6 +105,6 @@ bash "$(dirname "${BASH_SOURCE[0]}")/verify-fly.sh" "$APP" || {
 }
 
 echo
-echo "Buka https://$SITE/ai-agent-engginer/?backend=https://$APP.fly.dev sekali,"
+echo "Buka $SITE/ai-agent-engginer/?backend=https://$APP.fly.dev sekali,"
 echo "lalu daftar akun admin pertama di https://$APP.fly.dev/"
 say "selesai: https://$APP.fly.dev"

@@ -432,6 +432,29 @@ await check('API menolak akses tanpa sesi', async () => {
   }
 });
 
+// Deploy tidak bisa diverifikasi tanpa jejak versi: `scripts/verify-fly.sh`
+// membandingkan `version` dari health dengan HEAD repo. Kalau field ini hilang,
+// "sudah deploy" kembali berarti "ada sesuatu yang menjawab".
+await check('health membawa version dan startedAt untuk verifikasi deploy', async () => {
+  const lama = process.env.GIT_SHA;
+  process.env.GIT_SHA = 'abc1234';
+  const { app } = createApp({ startWorker: false });
+  const server = app.listen(0);
+  const port = (server.address() as { port: number }).port;
+  try {
+    const res = await fetch(`http://127.0.0.1:${port}/api/health`);
+    const body = (await res.json()) as { ok: boolean; version?: string; startedAt?: string };
+    assert(res.status === 200 && body.ok === true, `health tidak sehat: ${JSON.stringify(body)}`);
+    assert(body.version === 'abc1234', `version harus dari GIT_SHA, dapat ${body.version}`);
+    assert(Boolean(body.startedAt) && !Number.isNaN(Date.parse(body.startedAt!)),
+      'startedAt harus waktu ISO yang bisa di-parse');
+  } finally {
+    server.close();
+    if (lama === undefined) delete process.env.GIT_SHA;
+    else process.env.GIT_SHA = lama;
+  }
+});
+
 // Preflight browser menolak permintaan kalau `Authorization` tidak ada di
 // Access-Control-Allow-Headers, sehingga UI lintas situs tampak login padahal
 // semua panggilan API berikutnya gagal.

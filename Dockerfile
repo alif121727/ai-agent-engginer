@@ -44,6 +44,11 @@ RUN mkdir -p /app/assets/tts \
 RUN MEDIA_OPTIONAL=1 npm run build:studio \
  && npm prune --omit=dev
 
+# Commit yang membangun image, dipakai `/api/health` supaya deploy bisa
+# dibuktikan cocok dengan repo — bukan hanya "kelihatan hidup".
+ARG GIT_SHA=""
+ENV GIT_SHA=$GIT_SHA
+
 ENV NODE_ENV=production
 ENV PORT=8080
 EXPOSE 8080

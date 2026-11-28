@@ -1,6 +1,11 @@
 # Target deploy Fly.io. Belum pernah dijalankan dari sandbox ini karena tidak
 # ada FLY_API_TOKEN; berkas ini supaya `fly deploy` bisa langsung dipakai.
-app = "ai-agent-engginer"
+# NAMA APP BERBEDA DENGAN API. Dulu berkas ini memakai app yang sama
+# (`ai-agent-engginer`) dengan fly.toml di akar repo; hasilnya app tersebut
+# menyajikan galeri Python, dan `/api/health` membalas 404 — bukan karena API
+# mati, tetapi karena yang di-deploy aplikasi lain. Galeri statis ini cukup
+# di-host di GitHub Pages, jadi app Fly-nya dipisah.
+app = "ai-agent-engginer-render"
 primary_region = "sin"
 
 [build]

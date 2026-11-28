@@ -58,16 +58,29 @@ say "deploy image $IMAGE"
 say "menunggu health"
 for i in $(seq 1 30); do
   sleep 10
-  BODY="$(curl -fsS --max-time 10 "https://$APP.fly.dev/api/health" 2>/dev/null || true)"
-  if printf '%s' "$BODY" | grep -q '"ok":true'; then
+  KODE="$(curl -s -o /tmp/deploy-fly-health.json -m 10 -w '%{http_code}' "https://$APP.fly.dev/api/health" 2>/dev/null || echo 000)"
+  BODY="$(tr -d '\n' </tmp/deploy-fly-health.json 2>/dev/null | head -c 300)"
+  if [ "$KODE" = "200" ] && printf '%s' "$BODY" | grep -q '"ok":true'; then
     echo "$BODY"
-    say "selesai: https://$APP.fly.dev"
-    echo "Buka https://$SITE/ai-agent-engginer/?backend=https://$APP.fly.dev sekali,"
-    echo "lalu daftar akun admin pertama di https://$APP.fly.dev/"
-    exit 0
+    break
   fi
-  echo "  percobaan $i/30: ${BODY:-belum menjawab}"
+  echo "  percobaan $i/30: HTTP $KODE ${BODY:-belum menjawab}"
+  # 404 dengan halaman gaya http.server berarti app ini menyajikan aplikasi
+  # lain (galeri Python) — deploy image API harus menimpa app yang sama.
+  if printf '%s' "$BODY" | grep -qi "file not found"; then
+    echo "app $APP menjalankan aplikasi lain; deploy image ini akan menimpanya." >&2
+  fi
 done
 
-echo "health tidak pernah hijau. Periksa: $FLY logs -a $APP" >&2
-exit 1
+# Deploy baru sah bila SHA cocok dan UI ikut hidup. Tanpa langkah ini,
+# "deploy sukses" hanya berarti ada sesuatu yang menjawab di URL itu.
+say "verifikasi akhir"
+bash "$(dirname "${BASH_SOURCE[0]}")/verify-fly.sh" "$APP" || {
+  echo "verifikasi gagal. Periksa: $FLY logs -a $APP" >&2
+  exit 1
+}
+
+echo
+echo "Buka https://$SITE/ai-agent-engginer/?backend=https://$APP.fly.dev sekali,"
+echo "lalu daftar akun admin pertama di https://$APP.fly.dev/"
+say "selesai: https://$APP.fly.dev"

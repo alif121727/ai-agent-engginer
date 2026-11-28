@@ -107,30 +107,46 @@ lokal yang dipakai. `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` untuk naskah LLM
 
 ## Fly.io — langkah yang benar
 
-Deploy lewat dashboard saja **tidak cukup**: Fly perlu volume dan secret yang
-hanya bisa dibuat dari CLI. Tanpa volume, akun + video hilang setiap deploy;
-tanpa `SESSION_SECRET`, pembuatan URL media gagal.
+App yang dipakai: **`ai-agent-engginer`** (lihat `fly.toml` di akar repo).
+Satu perintah sudah cukup; skripnya idempoten (app, volume, secret tidak
+dibuat ulang) dan **memverifikasi dirinya sendiri** setelah deploy.
+
+### Dari Windows (PowerShell) — autentikasi
+
+```powershell
+fly auth login          # buka browser, jangan tempel token ke chat
+fly auth whoami         # harus mencetak email akun Fly Anda
+```
+
+### Lalu dari WSL/Git Bash di folder repo
 
 ```bash
-# 0. Sekali saja
-fly auth login
+# Deploy + verifikasi dalam satu langkah
+./scripts/deploy-fly.sh
 
-# 1. Buat app (nama unik global; ganti kalau ditolak)
-fly apps create studio-ai-otomotif
+# Atau verifikasi saja, kapan pun, tanpa token:
+./scripts/verify-fly.sh
+```
 
-# 2. Volume HARUS di region yang sama dengan primary_region (sin)
-fly volumes create studio_data --size 10 --region sin
+`verify-fly.sh` keluar 0 hanya bila ketiganya benar:
 
-# 3. Secret wajib
+1. `GET /api/health` → 200 dan `"ok":true`
+2. `version` dari health **cocok dengan `git rev-parse HEAD`** — bukti yang
+   menjawab memang kode di repo, bukan image lama
+3. `GET /` → 200 dan berupa halaman studio
+
+Kode keluar `3` berarti URL itu **menyajikan aplikasi lain** (lihat bagian
+"404 di /api/health" di bawah).
+
+### Kalau tidak memakai skrip
+
+```bash
+fly apps create ai-agent-engginer          # sekali saja; tolak "taken" = sudah ada
+fly volumes create studio_data --size 10 --region sin   # HARUS region sin
 fly secrets set SESSION_SECRET=$(openssl rand -hex 32)
-fly secrets set APP_URL=https://studio-ai-otomotif.fly.dev
-
-# 4. Deploy satu mesin saja (SQLite tidak boleh dibagi dua mesin)
+fly secrets set APP_URL=https://ai-agent-engginer.fly.dev
 fly deploy --ha=false
-
-# 5. Periksa
-fly logs
-curl -s https://studio-ai-otomotif.fly.dev/api/health
+curl -s https://ai-agent-engginer.fly.dev/api/health
 ```
 
 `fly.toml` yang dipakai:
@@ -140,20 +156,31 @@ curl -s https://studio-ai-otomotif.fly.dev/api/health
 | `[[vm]]` | `shared-cpu-2x`, `2gb` | ffmpeg 1080p OOM di 256 MB (default `fly launch`) |
 | `[[mounts]]` | `studio_data` → `/data` | DB + `jobs/` persisten |
 | `STUDIO_DATA_DIR` | `/data` | Semua data pengguna di volume |
-| `min_machines_running` | `1` | Worker render mati kalau mesin di-suspend saat tidak ada trafik |
+| `min_machines_running`, `auto_stop_machines` | `1`, `off` | Worker render mati kalau mesin di-suspend saat tidak ada trafik |
 | `kill_timeout` | `60` | Deploy tidak memutus ffmpeg di detik pertama |
 
-### Kalau gagal
+### 404 di `/api/health` — bukan berarti app mati
+
+Gejala yang pernah terjadi: `https://ai-agent-engginer.fly.dev/` menjawab 200
+tetapi menampilkan **galeri demo Python**, dan `/api/health` membalas 404
+dengan halaman gaya `http.server`.
+
+Penyebabnya: `web-agen-studio/fly.toml` dulu memakai **nama app yang sama**
+dengan `fly.toml` di akar. App terakhir yang di-deploy menang, dan yang menang
+adalah galeri Python. Sekarang app galeri dipisah menjadi
+`ai-agent-engginer-render`; jangan pernah menyamakannya lagi.
 
 | Gejala | Penyebab |
 | --- | --- |
+| `/api/health` 404 + halaman galeri | App menjalankan galeri Python → `./scripts/deploy-fly.sh` untuk menimpa dengan image API |
 | `Error: app name is already taken` | Nama app unik global — ganti `app` di `fly.toml` lalu ulangi |
 | `no volumes found in region sin` | Volume dibuat di region lain; buat di `sin` atau ubah `primary_region` |
 | Health check gagal, log `Cannot find module` | Build dari commit lama — `fly deploy --no-cache` |
-| Log `SESSION_SECRET belum diisi` | Secret belum di-set (langkah 3) |
+| Log `SESSION_SECRET belum diisi` | Secret belum di-set |
 | Render putus di tengah jalan | Mesin di-suspend: pastikan `min_machines_running = 1` |
 | `OOMKilled` saat render | Naikkan `memory` di `[[vm]]` ke `4gb` |
-| Login berhasil, video 401 | URL media butuh `?token=` sesi; pastikan memakai UI, bukan URL mentah |
+| Login berhasil, video 401 | URL media butuh `?token=` sesi; pakai UI, bukan URL mentah |
+| `verify-fly.sh` bilang versi ≠ HEAD | Deploy belum mengganti image; tunggu rollout atau `fly deploy --image ghcr.io/alif121727/ai-agent-engginer:latest` |
 
 ### Setelah hidup
 

@@ -89,6 +89,8 @@ function honestStatus<T extends { id: string; status: string }>(job: T): T {
 /** Origin UI publik repo ini; boleh ditimpa lewat env `CORS_ORIGINS`. */
 const DEFAULT_CORS_ORIGINS = 'https://alif121727.github.io,https://agent-studio-ai.netlify.app';
 
+const PROSES_MULAI = new Date().toISOString();
+
 export function createApp(opts: AppOptions = {}) {
   wireBus();
   const app = express();
@@ -195,6 +197,11 @@ export function createApp(opts: AppOptions = {}) {
       connection: currentConnection(),
       db: process.env.DB_KIND ?? 'sqlite',
       ffmpeg: ffmpegAvailable(),
+      // Diisi ARG GIT_SHA saat image dibangun. Verifikasi deploy membandingkan
+      // nilai ini dengan `git rev-parse HEAD`; tanpa itu "sudah deploy" hanya
+      // berarti "ada sesuatu yang menjawab".
+      version: process.env.GIT_SHA || 'dev',
+      startedAt: PROSES_MULAI,
     });
   });
 

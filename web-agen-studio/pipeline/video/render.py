@@ -152,6 +152,17 @@ def build_audio(path: str, dur: float, speed_profile: np.ndarray, fps: int) -> N
         w.writeframes(pcm16.tobytes())
 
 
+def _segmen_utuh(path: str) -> bool:
+    """Segmen dianggap selesai hanya jika ffprobe bisa membacanya."""
+    r = subprocess.run([ffmpeg_bin().replace("ffmpeg", "ffprobe") if "ffmpeg" in ffmpeg_bin() else "ffprobe",
+                        "-v", "error", "-show_entries", "format=duration",
+                        "-of", "default=nw=1:nk=1", path], capture_output=True, text=True)
+    try:
+        return r.returncode == 0 and float(r.stdout.strip()) > 0.05
+    except ValueError:
+        return False
+
+
 def encode_segment(seg_path: str, graph: SceneGraph, start: int, end: int, fps: int, crf: int, preset: str, W: int, H: int) -> None:
     cmd = [
         ffmpeg_bin(), "-v", "error", "-y",
@@ -159,7 +170,7 @@ def encode_segment(seg_path: str, graph: SceneGraph, start: int, end: int, fps: 
         "-s", f"{W}x{H}", "-pix_fmt", "rgb24", "-r", str(fps),
         "-i", "-",
         "-c:v", "libx264", "-crf", str(crf), "-preset", preset,
-        "-pix_fmt", "yuv420p", seg_path,
+        "-pix_fmt", "yuv420p", seg_path + ".tmp.mp4",
     ]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     for i in range(start, end):
@@ -169,6 +180,9 @@ def encode_segment(seg_path: str, graph: SceneGraph, start: int, end: int, fps: 
     proc.stdin.close()
     if proc.wait() != 0:
         sys.exit("ffmpeg gagal saat menulis segmen")
+    # Tulis atomik: segmen yang terpotong karena proses dibunuh tidak boleh
+    # dianggap selesai. Tanpa ini resume memakai berkas rusak (T19 gagal).
+    os.replace(seg_path + ".tmp.mp4", seg_path)
 
 
 def concat_segments(parts: list, out: str) -> None:
@@ -251,11 +265,15 @@ def main() -> None:
         end = min(total, start + args.chunk)
         seg = os.path.join(parts_dir, f"{ci:04d}.mp4")
         parts.append(seg)
-        if os.path.exists(seg):
+        if os.path.exists(seg) and _segmen_utuh(seg):
             print(f"[video] segmen {ci} sudah ada, lanjut (resume)", flush=True)
             continue
+        if os.path.exists(seg):
+            print(f"[video] segmen {ci} rusak, dibuat ulang", flush=True)
+            os.remove(seg)
         encode_segment(seg, graph, start, end, args.fps, args.crf, args.preset, W, H)
 
+    narasi_info = None
     silent = args.out + ".silent.mp4"
     concat_segments(parts, silent)
 

@@ -55,6 +55,14 @@ def normalize(text: str, tone: str = "santai", dict_pron: dict = None) -> str:
 
     text = re.sub(r"Rp\.?\s?([\d\.]+)", lambda m: number_to_words(int(m.group(1).replace(".", ""))) + " rupiah", text)
 
+    # Pemisah ribuan harus lebih dulu: tanpa ini "1.240.000" dibaca sebagai
+    # desimal ("satu koma dua ratus empat puluh") lalu sisa ".000" jadi sampah.
+    text = re.sub(r"\b\d{1,3}(?:\.\d{3})+\b",
+                  lambda m: number_to_words(int(m.group(0).replace(".", ""))), text)
+
+    # Domain: titik dibaca "titik", bukan dihilangkan.
+    text = re.sub(r"\.(com|id|net|org|io|co)\b", r" titik \1", text, flags=re.IGNORECASE)
+
     # Rentang dan desimal harus ditangani SEBELUM angka tunggal, kalau tidak
     # "0-100" berubah menjadi "nol-seratus" dan "3,9" jadi "tiga,sembilan".
     def _rentang(m: "re.Match") -> str:

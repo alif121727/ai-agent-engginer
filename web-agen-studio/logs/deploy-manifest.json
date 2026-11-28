@@ -1,0 +1,57 @@
+{
+  "folder": "dist",
+  "jumlah": 10,
+  "total_bytes": 24120810,
+  "berkas": [
+    {
+      "path": "detik-10.jpg",
+      "bytes": 80028,
+      "sha1": "3d9c4e563937041e"
+    },
+    {
+      "path": "detik-16.jpg",
+      "bytes": 71149,
+      "sha1": "84d88cd2928710c3"
+    },
+    {
+      "path": "detik-4.jpg",
+      "bytes": 75001,
+      "sha1": "18a8fc51f905db7d"
+    },
+    {
+      "path": "hero-sendirian.jpg",
+      "bytes": 81891,
+      "sha1": "13e4bcca545e944c"
+    },
+    {
+      "path": "hero.mp4",
+      "bytes": 23770427,
+      "sha1": "5042ef144994ad65"
+    },
+    {
+      "path": "index.html",
+      "bytes": 5415,
+      "sha1": "dc44efadca096db2"
+    },
+    {
+      "path": "kantor-4-ruang.html",
+      "bytes": 18007,
+      "sha1": "e348a353ed245d3f"
+    },
+    {
+      "path": "kantor.html",
+      "bytes": 18007,
+      "sha1": "e348a353ed245d3f"
+    },
+    {
+      "path": "report-video.json",
+      "bytes": 317,
+      "sha1": "69dcb9ba214d71a2"
+    },
+    {
+      "path": "tagline.json",
+      "bytes": 568,
+      "sha1": "44d9cafc56fd503d"
+    }
+  ]
+}

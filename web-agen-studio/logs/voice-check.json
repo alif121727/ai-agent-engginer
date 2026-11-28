@@ -1,0 +1,102 @@
+{
+  "t11": {
+    "lulus": 5,
+    "total": 5,
+    "status": true
+  },
+  "t12": {
+    "diminta": "edge",
+    "dipakai": "piper",
+    "bytes": 13484,
+    "berkas_ada": true,
+    "lulus": true
+  },
+  "frasa": [
+    {
+      "frasa": "angka",
+      "teks": "Video ini berdurasi tiga puluh detik.",
+      "normal": "vidio ini berdurasi tiga puluh detik.",
+      "engine": "piper",
+      "wer": 0.0,
+      "stt": "Video ini berdurasi 30 detik.",
+      "lulus": true,
+      "percobaan": [
+        {
+          "tone": "santai",
+          "engine": "piper",
+          "wer": 0.0,
+          "stt": "Video ini berdurasi 30 detik."
+        }
+      ]
+    },
+    {
+      "frasa": "mata-uang",
+      "teks": "Harga paketnya Rp1.240.000 per bulan.",
+      "normal": "Harga paketnya satu juta dua ratus empat puluh ribu rupiah per bulan.",
+      "engine": "piper",
+      "wer": 0.0,
+      "stt": "Harga paketnya 1.240.000 rupiah per bulan",
+      "lulus": true,
+      "percobaan": [
+        {
+          "tone": "santai",
+          "engine": "piper",
+          "wer": 0.0,
+          "stt": "Harga paketnya 1.240.000 rupiah per bulan"
+        }
+      ]
+    },
+    {
+      "frasa": "akronim",
+      "teks": "AI dan API bekerja dua puluh empat jam.",
+      "normal": "A I dan A P I bekerja dua puluh empat jam.",
+      "engine": "piper",
+      "wer": 0.0,
+      "stt": "AI dan API bekerja 24 jam.",
+      "lulus": true,
+      "percobaan": [
+        {
+          "tone": "santai",
+          "engine": "piper",
+          "wer": 0.0,
+          "stt": "AI dan API bekerja 24 jam."
+        }
+      ]
+    },
+    {
+      "frasa": "campur",
+      "teks": "Cek di example.com, lalu klik CTA.",
+      "normal": "Cek di eksampel titik com, lalu klik C T A.",
+      "engine": "piper",
+      "wer": 0.1,
+      "stt": "Cek di ekstampel titik com, lalu klik CTA.",
+      "lulus": true,
+      "percobaan": [
+        {
+          "tone": "santai",
+          "engine": "piper",
+          "wer": 0.1,
+          "stt": "Cek di ekstampel titik com, lalu klik CTA."
+        }
+      ]
+    },
+    {
+      "frasa": "biasa",
+      "teks": "Halo selamat malam ini uji suara bahasa Indonesia.",
+      "normal": "Halo selamat malam ini uji suara bahasa Indonesia.",
+      "engine": "piper",
+      "wer": 0.0,
+      "stt": "Halo Selamat Malam Ini Uji Suara Bahasa Indonesia",
+      "lulus": true,
+      "percobaan": [
+        {
+          "tone": "santai",
+          "engine": "piper",
+          "wer": 0.0,
+          "stt": "Halo Selamat Malam Ini Uji Suara Bahasa Indonesia"
+        }
+      ]
+    }
+  ],
+  "ambang_wer": 0.1
+}

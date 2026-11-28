@@ -54,6 +54,25 @@ def _load():
             raise RuntimeError(f"STT tidak tersedia: {err}")
 
 
+def _baca_audio(path: str) -> "np.ndarray":
+    """Dekode audio lewat ffmpeg ke float32 16 kHz mono.
+
+    faster-whisper memakai PyAV untuk membaca berkas, dan versi PyAV yang
+    terpasang tidak cocok dengan API-nya. Memberi ndarray membuat jalur itu
+    tidak dipakai sama sekali.
+    """
+    import subprocess
+    import numpy as np
+    ff = "/workspace/tools/bin/ffmpeg"
+    if not os.path.exists(ff):
+        ff = "ffmpeg"
+    raw = subprocess.run([ff, "-v", "error", "-i", path, "-f", "f32le", "-ac", "1",
+                          "-ar", "16000", "-"], capture_output=True)
+    if raw.returncode != 0 or not raw.stdout:
+        raise RuntimeError(f"ffmpeg gagal membaca {path}")
+    return np.frombuffer(raw.stdout, dtype=np.float32).copy()
+
+
 def transcribe(path: str) -> dict:
     try:
         kind, model = _load()
@@ -62,7 +81,7 @@ def transcribe(path: str) -> dict:
     if kind == "whisper":
         hasil = model.transcribe(path, language="id")
         return {"tersedia": True, "engine": "whisper", "teks": hasil.get("text", "").strip()}
-    segmen, _ = model.transcribe(path, language="id")
+    segmen, _ = model.transcribe(_baca_audio(path), language="id")
     return {"tersedia": True, "engine": "faster-whisper", "teks": " ".join(s.text.strip() for s in segmen).strip()}
 
 

@@ -57,3 +57,25 @@ tests/check_video.py         gate video: durasi, codec, gerak, fade, jumlah over
 
 UI 4 ruang (Planner/Builder/QA/Deploy) + 180 fitur (P1-P4, P7, P8). Lihat
 `LAPORAN-AKHIR.md`.
+
+## Uji, suara, build, dan deploy
+
+```bash
+python3 scripts/env_check.py                 # logs/env-check.txt
+python3 tests/run_all.py                     # 8 tahap: video, suara, build, audit, deploy, T01-T20
+python3 tests/voice_acceptance.py            # T11 (WER) + T12 (fallback) -> logs/voice-check.md
+python3 pipeline/build/build_site.py         # ui/ + media -> dist/
+python3 pipeline/qa/audit_site.py --dir dist # skor 0-100 -> logs/qa-report.md
+python3 pipeline/deploy/dry_run.py           # pindai rahasia + manifest -> logs/deploy-manifest.json
+python3 tests/features_report.py             # status 210 fitur -> logs/features.md
+python3 tests/acceptance.py                  # T01-T20 -> logs/acceptance.md
+```
+
+Pipeline suara (`pipeline/voice/`): normalisasi teks -> kamus pengucapan ->
+SSML -> TTS berantai (edge-tts -> piper -> gTTS -> espeak-ng) -> STT balik
+(faster-whisper) -> skor WER. Frasa dengan WER di atas 10% diulang maksimal
+tiga kali; kalau tetap gagal, frasa itu dilaporkan gagal.
+
+`pipeline/voice/dict_pron.json` berisi akronim (AI -> A I) dan lafal kata asing
+(example -> eksampel, .com -> titik com). Tambahkan entri di sana kalau ada kata
+yang salah diucapkan.

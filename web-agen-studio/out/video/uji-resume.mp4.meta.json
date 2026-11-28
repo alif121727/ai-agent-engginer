@@ -1,0 +1,15 @@
+{
+  "model": "toyota-gr-supra",
+  "modelName": "Toyota GR Supra",
+  "dur": 1.0,
+  "fps": 30,
+  "aspect": "16:9",
+  "width": 1920,
+  "height": 1080,
+  "frames": 30,
+  "out": "out/video/uji-resume.mp4",
+  "bytes": 538116,
+  "narasi": null,
+  "narasiEngine": null,
+  "narasiWer": null
+}

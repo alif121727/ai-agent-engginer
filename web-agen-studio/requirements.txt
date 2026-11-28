@@ -1,7 +1,14 @@
+# Dipatok ke versi yang benar-benar dipakai saat uji terakhir (27-11-2026).
 Pillow==10.4.0
 numpy==1.26.4
 imageio-ffmpeg==0.5.1
 edge-tts==6.1.12
-piper-tts==1.2.0
-gTTS==2.5.3
-faster-whisper==1.0.3
+piper-tts==1.8.0
+gTTS==2.5.4
+faster-whisper==1.2.1
+
+# Catatan pemasangan:
+#   ffmpeg  -> /workspace/tools/bin/ffmpeg (biner), atau apt-get install ffmpeg
+#   piper   -> model id_ID-news_tts-medium.onnx (63 MB) di assets/tts/,
+#              unduh dari huggingface.co/rhasspy/piper-voices
+#   edge-tts diblokir (403) di jaringan ini; piper yang benar-benar dipakai.

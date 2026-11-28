@@ -1,0 +1,192 @@
+[
+  {
+    "berkas": "dist/index.html",
+    "kategori": {
+      "struktur": [
+        {
+          "uji": "atribut lang",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "judul halaman",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "meta viewport",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "heading h1",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "id unik",
+          "lulus": true,
+          "bukti": ""
+        }
+      ],
+      "aksesibilitas": [
+        {
+          "uji": "semua <img> punya alt",
+          "lulus": true,
+          "bukti": "0 tanpa alt"
+        },
+        {
+          "uji": "tombol ikon berlabel",
+          "lulus": true,
+          "bukti": "0/0"
+        },
+        {
+          "uji": "skip link",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "kontras teks >= 4.5:1",
+          "lulus": true,
+          "bukti": "17.65:1, 6.31:1"
+        }
+      ],
+      "aset": [
+        {
+          "uji": "semua rujukan lokal ada",
+          "lulus": true,
+          "bukti": "8 rujukan"
+        },
+        {
+          "uji": "tanpa http:// campuran",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "tanpa javascript: di href",
+          "lulus": true,
+          "bukti": ""
+        }
+      ],
+      "kinerja": [
+        {
+          "uji": "halaman < 200 KB",
+          "lulus": true,
+          "bukti": "5 KB"
+        },
+        {
+          "uji": "tanpa skrip pihak ketiga",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "CSS inline (tanpa render-blocking)",
+          "lulus": true,
+          "bukti": ""
+        }
+      ]
+    },
+    "skor": {
+      "struktur": 100,
+      "aksesibilitas": 100,
+      "aset": 100,
+      "kinerja": 100
+    },
+    "skor_total": 100
+  },
+  {
+    "berkas": "dist/kantor-4-ruang.html",
+    "kategori": {
+      "struktur": [
+        {
+          "uji": "atribut lang",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "judul halaman",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "meta viewport",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "heading h1",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "id unik",
+          "lulus": true,
+          "bukti": ""
+        }
+      ],
+      "aksesibilitas": [
+        {
+          "uji": "semua <img> punya alt",
+          "lulus": true,
+          "bukti": "0 tanpa alt"
+        },
+        {
+          "uji": "tombol ikon berlabel",
+          "lulus": true,
+          "bukti": "0/0"
+        },
+        {
+          "uji": "skip link",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "kontras teks >= 4.5:1",
+          "lulus": true,
+          "bukti": "17.65:1, 6.31:1"
+        }
+      ],
+      "aset": [
+        {
+          "uji": "semua rujukan lokal ada",
+          "lulus": true,
+          "bukti": "0 rujukan"
+        },
+        {
+          "uji": "tanpa http:// campuran",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "tanpa javascript: di href",
+          "lulus": true,
+          "bukti": ""
+        }
+      ],
+      "kinerja": [
+        {
+          "uji": "halaman < 200 KB",
+          "lulus": true,
+          "bukti": "18 KB"
+        },
+        {
+          "uji": "tanpa skrip pihak ketiga",
+          "lulus": true,
+          "bukti": ""
+        },
+        {
+          "uji": "CSS inline (tanpa render-blocking)",
+          "lulus": true,
+          "bukti": ""
+        }
+      ]
+    },
+    "skor": {
+      "struktur": 100,
+      "aksesibilitas": 100,
+      "aset": 100,
+      "kinerja": 100
+    },
+    "skor_total": 100
+  }
+]

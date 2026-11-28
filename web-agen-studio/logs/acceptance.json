@@ -1,0 +1,122 @@
+[
+  {
+    "kode": "T01",
+    "nama": "index.html tanpa error console",
+    "status": "lulus",
+    "bukti": "semua blok <script> lolos `node --check`"
+  },
+  {
+    "kode": "T02",
+    "nama": "Toggle tema; kontras >= 4.5:1",
+    "status": "lulus",
+    "bukti": "17.65:1, 6.31:1, 16.59:1 (tema terang belum diperiksa otomatis)"
+  },
+  {
+    "kode": "T03",
+    "nama": "Toggle tone mengubah teks siklus berikutnya",
+    "status": "lulus",
+    "bukti": "santai: 'kamu memilih mobil ini' vs formal: 'Anda memilih mobil ini'"
+  },
+  {
+    "kode": "T04",
+    "nama": "Jeda/Lanjut berfungsi",
+    "status": "lulus",
+    "bukti": "tombol membalik `paused` dan wait() berhenti menghitung saat dijeda"
+  },
+  {
+    "kode": "T05",
+    "nama": "Approval gate video/deploy",
+    "status": "lulus",
+    "bukti": "kirim ditahan sampai waitOk+approved; tombol persetujuan terkunci sebelum gerbang lulus"
+  },
+  {
+    "kode": "T06",
+    "nama": "Log >= 4 baris + export",
+    "status": "lulus",
+    "bukti": "panel log menyimpan 5 baris terakhir, tombol unduh menulis Blob; 1 panggilan log() di kode"
+  },
+  {
+    "kode": "T07",
+    "nama": "Planner: rencana.md+json valid",
+    "status": "lulus",
+    "bukti": "rencana.json 5 scene, rencana.md ada"
+  },
+  {
+    "kode": "T08",
+    "nama": "Builder: dist/ bisa dibuka",
+    "status": "lulus",
+    "bukti": "dist 23555 KB, rujukan hilang: tidak ada"
+  },
+  {
+    "kode": "T09",
+    "nama": "QA skor 0-100 per kategori",
+    "status": "lulus",
+    "bukti": "dist/index.html 100/100; dist/kantor-4-ruang.html 100/100"
+  },
+  {
+    "kode": "T10",
+    "nama": "Deploy dry-run tanpa bocor secret",
+    "status": "lulus",
+    "bukti": "[deploy] rahasia ditemukan: 0 | [deploy] manifest: logs/deploy-manifest.json (belum ada yang diunggah)"
+  },
+  {
+    "kode": "T11",
+    "nama": "Voice: 5 frasa lulus WER <= 10%",
+    "status": "lulus",
+    "bukti": "5/5 frasa lulus; rincian logs/voice-check.md"
+  },
+  {
+    "kode": "T12",
+    "nama": "Voice: fallback terbukti",
+    "status": "lulus",
+    "bukti": "diminta edge, dipakai piper, 13484 B"
+  },
+  {
+    "kode": "T13",
+    "nama": "ffprobe sesuai spesifikasi",
+    "status": "lulus",
+    "bukti": "30.0s h264 1920x1080 audio=True"
+  },
+  {
+    "kode": "T14",
+    "nama": "Tiga frame ada gerak + fade akhir",
+    "status": "lulus",
+    "bukti": "gerak antar frame 13.85, kecerahan akhir 7.8/255"
+  },
+  {
+    "kode": "T15",
+    "nama": "Model mobil = pilihan user",
+    "status": "lulus",
+    "bukti": "meta model toyota-gr-supra (Toyota GR Supra)"
+  },
+  {
+    "kode": "T16",
+    "nama": ">=3 overtake",
+    "status": "lulus",
+    "bukti": "4 overtake terdeteksi"
+  },
+  {
+    "kode": "T17",
+    "nama": "Hero sendirian 23-27 detik",
+    "status": "lulus",
+    "bukti": "deteksi hero sendirian setelah detik 23"
+  },
+  {
+    "kode": "T18",
+    "nama": "Tidak ada crossfade di render.py",
+    "status": "lulus",
+    "bukti": "tidak ada xfade/crossfade/Image.blend"
+  },
+  {
+    "kode": "T19",
+    "nama": "Resume setelah kill di tengah",
+    "status": "lulus",
+    "bukti": "segmen tersisa setelah kill: 1, lanjut selesai: True"
+  },
+  {
+    "kode": "T20",
+    "nama": "Semua output + hash tercatat",
+    "status": "lulus",
+    "bukti": "out/video/hero.mp4 23770427 B 5042ef144994; logs/video-check/report.json 317 B 69dcb9ba214d; data/tagline.json 568 B 44d9cafc56fd"
+  }
+]

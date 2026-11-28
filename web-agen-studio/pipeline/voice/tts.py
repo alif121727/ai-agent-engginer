@@ -56,6 +56,21 @@ def _ssml_to_plain(xml: str) -> str:
     return re.sub(r"<[^>]+>", "", xml).strip()
 
 
+def _potong_kalimat(teks: str, batas: int = 70) -> str:
+    """Kalimat panjang dipecah di penghubung supaya ada jeda napas.
+
+    Piper membaca satu tarikan tanpa jeda kalau teksnya panjang; di bagian
+    akhir kalimat pelafalan jadi tidak jelas (STT menangkap "comlalu").
+    """
+    if len(teks) <= batas:
+        return teks
+    for hubung in (", lalu ", " lalu ", ", kemudian ", " kemudian "):
+        if hubung in teks:
+            depan, belakang = teks.split(hubung, 1)
+            return depan.rstrip(" ,") + ". " + belakang.strip().capitalize()
+    return teks
+
+
 def _piper(text: str, out: str) -> None:
     model = _piper_model()
     binary = _piper_bin()
@@ -68,7 +83,7 @@ def _piper(text: str, out: str) -> None:
     subprocess.run(
         [binary, "--model", model, "--output_file", wav,
          "--length_scale", "1.12", "--sentence_silence", "0.35"],
-        input=(text + "\n").encode(), check=True,
+        input=(_potong_kalimat(text) + "\n").encode(), check=True,
     )
     subprocess.run([ffmpeg_bin(), "-v", "error", "-y", "-i", wav, "-ar", "48000", "-ac", "1", out], check=True)
     os.remove(wav)

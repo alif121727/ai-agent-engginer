@@ -1,0 +1,36 @@
+{
+  "judul": "Video 30 dtk: Toyota GR Supra malam di kota",
+  "tagline": "Supra. Kota tidur. Jalan tidak.",
+  "scene": [
+    {
+      "t": "0-6",
+      "teks": "Mesin menyala, kota masih diam"
+    },
+    {
+      "t": "6-12",
+      "teks": "Lampu jalan lewat satu per satu"
+    },
+    {
+      "t": "12-18",
+      "teks": "Salip, kembali ke jalur, gas lagi"
+    },
+    {
+      "t": "18-24",
+      "teks": "Cuma lampu rem yang menemani"
+    },
+    {
+      "t": "24-30",
+      "teks": "Lalu jalan jadi milik sendiri"
+    }
+  ],
+  "gerbang": {
+    "durasi": 30.0,
+    "resolusi": "1920x1080",
+    "fps": 30,
+    "codec": "h264",
+    "min_salip": 3,
+    "hero_sendirian_setelah": 23,
+    "fade_frame": 60
+  },
+  "sumber": "data/tagline.json"
+}

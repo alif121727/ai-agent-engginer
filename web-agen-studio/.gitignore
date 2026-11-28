@@ -5,3 +5,9 @@ out/audio/*
 out/models/
 __pycache__/
 *.pyc
+
+# Artefak build dan model TTS (besar; dibuat ulang oleh pipeline)
+dist/
+assets/tts/*.onnx
+assets/tts/*.onnx.json
+logs/video-check/detik-*.jpg

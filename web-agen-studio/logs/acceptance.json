@@ -45,7 +45,7 @@
     "kode": "T08",
     "nama": "Builder: dist/ bisa dibuka",
     "status": "lulus",
-    "bukti": "dist 52021 KB, rujukan hilang: tidak ada"
+    "bukti": "dist 49927 KB, rujukan hilang: tidak ada"
   },
   {
     "kode": "T09",
@@ -81,7 +81,7 @@
     "kode": "T14",
     "nama": "Tiga frame ada gerak + fade akhir",
     "status": "lulus",
-    "bukti": "gerak antar frame 18.58, kecerahan akhir 8.1/255"
+    "bukti": "gerak antar frame 18.57, kecerahan akhir 8.1/255"
   },
   {
     "kode": "T15",
@@ -117,6 +117,6 @@
     "kode": "T20",
     "nama": "Semua output + hash tercatat",
     "status": "lulus",
-    "bukti": "out/video/hero.mp4 26459003 B f5efe7077560; logs/video-check/report.json 347 B 683cacfa702a; data/tagline.json 568 B 44d9cafc56fd"
+    "bukti": "out/video/hero.mp4 25386824 B b51397c3f578; logs/video-check/report.json 347 B eb5acdebe0ac; data/tagline.json 568 B 44d9cafc56fd"
   }
 ]

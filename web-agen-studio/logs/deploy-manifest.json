@@ -1,7 +1,7 @@
 {
   "folder": "dist",
   "jumlah": 11,
-  "total_bytes": 53269530,
+  "total_bytes": 51125460,
   "berkas": [
     {
       "path": "detik-10.jpg",
@@ -20,8 +20,8 @@
     },
     {
       "path": "hero-narasi.mp4",
-      "bytes": 26458973,
-      "sha1": "c6d18de1ab2b56b0"
+      "bytes": 25386794,
+      "sha1": "635d160c1ee1b2ac"
     },
     {
       "path": "hero-sendirian.jpg",
@@ -30,13 +30,13 @@
     },
     {
       "path": "hero.mp4",
-      "bytes": 26459003,
-      "sha1": "f5efe70775603395"
+      "bytes": 25386824,
+      "sha1": "b51397c3f5785379"
     },
     {
       "path": "index.html",
-      "bytes": 6556,
-      "sha1": "9f3392ba24edc6ee"
+      "bytes": 6844,
+      "sha1": "cb01d3b16b2f901a"
     },
     {
       "path": "kantor-4-ruang.html",
@@ -51,7 +51,7 @@
     {
       "path": "report-video.json",
       "bytes": 347,
-      "sha1": "683cacfa702a1572"
+      "sha1": "eb5acdebe0ac26af"
     },
     {
       "path": "tagline.json",

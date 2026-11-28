@@ -648,8 +648,6 @@ class SceneGraph:
 
         frame = self._motion_blur(pil)
         self._bloom(frame)
-        if self.vfx_on:
-            frame = vfx.kilau(frame, self.cam, t, self.dur, biji=index)
         frame = postfx.grade(frame, kontras=1.18, saturasi=1.18, angkat=1.5)
 
         # Teks di layar digambar setelah grade supaya tetap tajam.

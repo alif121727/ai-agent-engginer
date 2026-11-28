@@ -27,8 +27,8 @@ sungguhan (butuh token).
 
 | Berkas | Durasi | Ukuran | RMS audio | Puncak |
 |---|---|---|---|---|
-| `hero.mp4` (mesin saja) | 30,0 dtk | 26.459.003 B | -17,3 dB | -3,5 dB |
-| `hero-narasi.mp4` (mesin + narasi) | 30,0 dtk | 26.458.973 B | -16,0 dB | -0,4 dB |
+| `hero.mp4` (mesin saja) | 30,0 dtk | 25.386.824 B | -17,3 dB | -3,5 dB |
+| `hero-narasi.mp4` (mesin + narasi) | 30,0 dtk | 25.386.794 B | -16,0 dB | -0,4 dB |
 
 Keduanya 1920x1080 · 30 fps · 900 frame · h264 · AAC stereo 48 kHz 192 kbps,
 sidik sumber `1b7edde36f` tercatat di `out/video/hero.mp4.meta.json`.
@@ -47,10 +47,13 @@ Dua hal ini ditemukan saat memeriksa frame penuh, bukan dari angka ringkasan:
 2. **Efek baru (`pipeline/video/vfx.py`).** Kabut ban memakai kontrak VFX:
    sumber (titik sentuh ban), bahan (butir air), arah (ke belakang dan ke luar),
    cahaya (lampu rem saat mengerem), akhir (alpha turun ke nol dalam < 0,95 dtk).
-   Ditambah streak lensa dari titik hilang yang menyala di puncak laju dan padam
-   sebelum tagline. Gerbang `tests/check_vfx.py` menguji kelima hal itu: efek
-   hadir di tengah klip, peta efek berubah antar detik (tidak membeku), dan
-   kontribusinya tidak menumpuk di frame terakhir. Total uji jadi 12 tahap.
+   Gerbang `tests/check_vfx.py` menguji kelima hal itu: alfa nol di awal dan
+   akhir umur butir, tidak ada kabut saat mobil diam, efek hadir di tengah
+   klip, peta efek berubah antar detik (tidak membeku), dan kontribusinya tidak
+   menumpuk di frame terakhir. Total uji jadi 12 tahap.
+   Streak lensa (`kilau`) sempat ditambahkan lalu **dibuang**: setelah dilihat
+   di frame penuh, garisnya terbaca sebagai goresan film di langit, bukan kilau
+   optik. Yang tersisa hanya efek yang benar-benar terbaca sebagai gerak.
 
 kecerahan awal 44,4 → akhir 7,9/255 (fade), 3 salip, hero sendirian setelah
 detik 23 (`logs/video-check/report.json`).
@@ -245,7 +248,7 @@ Setelah diuji, empat di antaranya ternyata bisa:
 |---|---|
 | "Suara natural tidak bisa, edge-tts 403" | **gTTS jalan** (translate.google.com 200). Sekarang jadi mesin utama; WER 0,0 di 4 dari 5 frasa. |
 | "Teks AI tidak bisa, saldo OpenAI 0" | **LLM lokal jalan**: llama-cpp-python + Qwen2.5-1.5B-Instruct (986 MB), menghasilkan 5 baris + tagline, lolos validasi setelah 3 percobaan. Kualitas tulisannya masih di bawah naskah tangan, jadi tidak dipakai untuk video ini. |
-| "Deploy belum bisa" | **Sudah live di Fly**: https://ai-agent-engginer.fly.dev (release v12, image 647 MB). `/hero.mp4` 26.459.003 B, `/hero-narasi.mp4`, `/kantor.html`, `/api/status` gerbang lulus. |
+| "Deploy belum bisa" | **Sudah live di Fly**: https://ai-agent-engginer.fly.dev (release v12, image 647 MB). `/hero.mp4` 25.386.824 B, `/hero-narasi.mp4`, `/kantor.html`, `/api/status` gerbang lulus. |
 | "Narasi berisiko, lebih baik tidak ada" | **Narasi tervalidasi** ditambahkan sebagai berkas terpisah (`hero-narasi.mp4`), dengan bukti korelasi 0,819 dan 5/5 scene lebih keras. |
 | "Lalu lintas realistis tidak bisa tanpa fisika penuh" | **Bisa**: tiap mobil punya kecepatan sendiri, hero mengerem/menyalip hanya kalau celah aman. 900 frame diperiksa, 0 tabrakan, jarak minimum 12,44 m. |
 | "Naskah 7B tidak muat di sandbox" | **Muat**: Qwen2.5-7B-Instruct Q4_K_M (4,68 GB) jalan di CPU dan lolos validasi pada percobaan pertama. |

@@ -1,18 +1,16 @@
-"""Gerbang VFX: efek harus hidup, bergerak, dan mati pada waktunya.
+"""Gerbang VFX: kabut harus hidup, bergerak, dan berhenti pada waktunya.
 
 Yang diperiksa, dan alasannya:
 
-1. `_selubung` nol di luar jendela -> efek tidak muncul sebelum waktunya dan
-   benar-benar padam di akhir klip.
-2. `kilau` mengembalikan frame identik saat jendelanya lewat -> tidak ada
-   streak yang membeku sampai tagline.
-3. Kabut ban terlihat di tengah klip: selisih piksel dengan render tanpa VFX
-   melewati ambang, dan selisih itu lokal (bukan lapisan penuh frame).
-4. Kabut bergerak: peta selisih 1 detik kemudian berbeda dari sebelumnya. Efek
-   yang digambar sekali lalu menetap akan punya peta selisih yang sama.
-5. Efek tidak menumpuk: kontribusi di frame terakhir tidak lebih besar dari
-   frame tengah. Kabut memang masih ada selama mobil masih bergerak — yang
-   wajib berhenti adalah streak lensa, dan itu diperiksa terpisah.
+1. Siklus hidup butir: alfa nol saat lahir dan nol tepat di umur hidupnya.
+   Efek yang alfanya tidak pernah nol akan membeku sampai klip habis.
+2. Tidak ada kabut saat mobil diam: efek harus bergantung pada gerak.
+3. Kabut terlihat di tengah klip, dan selisihnya dengan render tanpa efek
+   bersifat lokal (bukan lapisan yang menutupi seluruh frame).
+4. Kabut bergerak: peta selisih 1 dtk kemudian berbeda dari yang sebelumnya.
+5. Tidak menumpuk: kontribusi di frame terakhir tidak lebih besar dari frame
+   tengah. Kabut memang masih ada selama mobil melaju — yang wajib berhenti
+   adalah setiap butir, dan itu dijamin poin 1.
 """
 import json
 import os
@@ -23,26 +21,14 @@ import numpy as np
 sys.path.insert(0, ".")
 
 from pipeline.video import vfx  # noqa: E402
-from pipeline.video.scenes import SceneGraph  # noqa: E402
+from pipeline.video.scenes import Camera, SceneGraph  # noqa: E402
 
 MODEL = {"color": "#d63a3a"}
 W, H, FPS, DUR = 640, 360, 30, 30.0
 AMBANG_HADIR = 0.5
 AMBANG_LOKAL = 0.25
 AMBANG_BERGERAK = 1.0
-
-
-class _CamPalsu:
-    """Titik di depan kamera selalu jatuh di tengah-bawah frame."""
-
-    cx, cy = W / 2.0, H / 2.0
-
-    def project(self, pts):
-        n = len(pts)
-        return (np.full(n, W / 2.0), np.full(n, H * 0.80), np.full(n, 6.0))
-
-    def horizon(self):
-        return H * 0.42
+BUTIR_MINIMUM = 20
 
 
 def _band(arr: np.ndarray) -> np.ndarray:
@@ -50,24 +36,28 @@ def _band(arr: np.ndarray) -> np.ndarray:
     return arr[int(H * 0.50):int(H * 0.98), int(W * 0.30):int(W * 0.70)]
 
 
-def uji_selubung_kilau(hasil: dict, gagal: list) -> None:
-    env = [vfx._selubung(t, 12.6, 26.4) for t in (0.0, 12.0, 19.0, 26.4, 29.0)]
-    hasil["selubung"] = env
-    if any(v != 0.0 for v in (env[0], env[1], env[3], env[4])):
-        gagal.append("selubung bocor di luar jendela")
-    if env[2] <= 0.0:
-        gagal.append("selubung tidak menyala di tengah jendela")
+def uji_butir(hasil: dict, gagal: list) -> None:
+    siklus = {"umur_0": vfx.alfa(0.0, 0.7),
+              "umur_tengah": round(vfx.alfa(0.35, 0.7), 3),
+              "umur_habis": vfx.alfa(0.7, 0.7)}
+    hasil["siklus_alfa"] = siklus
+    if siklus["umur_0"] != 0.0 or siklus["umur_habis"] != 0.0:
+        gagal.append("alfa butir tidak nol di awal/akhir umur")
+    if siklus["umur_tengah"] <= 0.0:
+        gagal.append("butir tidak terlihat di tengah umurnya")
 
-    kosong = np.full((H, W, 3), 20.0, dtype=np.float32)
-    cam = _CamPalsu()
-    padam = vfx.kilau(kosong.copy(), cam, 0.98 * DUR, DUR, biji=7)
-    hidup = vfx.kilau(kosong.copy(), cam, 0.60 * DUR, DUR, biji=7)
-    hasil["kilau"] = {"padam_maks": round(float(np.abs(padam - kosong).max()), 3),
-                      "hidup_maks": round(float(np.abs(hidup - kosong).max()), 3)}
-    if hasil["kilau"]["padam_maks"] != 0.0:
-        gagal.append("kilau masih menyala setelah jendelanya lewat")
-    if hasil["kilau"]["hidup_maks"] <= 1.0:
-        gagal.append("kilau tidak terlihat di tengah klip")
+    cam = Camera(1920, 1080)
+    cam.x = -0.5
+    melaju = vfx.butir_aktif(cam, -3.6, 540, FPS, (1920, 1080), kecepatan=0.9)
+    diam = vfx.butir_aktif(cam, -3.6, 540, FPS, (1920, 1080), kecepatan=0.0)
+    hasil["butir"] = {"melaju": len(melaju), "diam": len(diam),
+                      "alfa_maks": max((b[3] for b in melaju), default=0)}
+    if len(melaju) < BUTIR_MINIMUM:
+        gagal.append(f"butir terlalu sedikit saat melaju ({len(melaju)})")
+    if diam:
+        gagal.append("masih ada kabut saat mobil diam")
+    if not all(0 < b[3] <= 255 for b in melaju):
+        gagal.append("ada butir dengan alfa di luar rentang")
 
 
 def render_berpasangan(indeks: list) -> dict:
@@ -114,7 +104,7 @@ def uji_integrasi(hasil: dict, gagal: list) -> None:
 def main() -> None:
     hasil: dict = {}
     gagal: list = []
-    uji_selubung_kilau(hasil, gagal)
+    uji_butir(hasil, gagal)
     uji_integrasi(hasil, gagal)
     hasil["gagal"] = gagal
     hasil["lulus"] = not gagal
@@ -125,7 +115,7 @@ def main() -> None:
     if gagal:
         print("!!! VFX gagal:", "; ".join(gagal))
         sys.exit(1)
-    print("VFX lulus: kabut hidup, bergerak, dan padam.")
+    print("VFX lulus: kabut hidup, bergerak, dan butir menguap.")
 
 
 if __name__ == "__main__":

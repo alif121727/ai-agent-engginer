@@ -1,41 +1,40 @@
 {
-  "selubung": [
-    0.0,
-    0.0,
-    1.0,
-    0.0,
-    0.0
-  ],
-  "kilau": {
-    "padam_maks": 0.0,
-    "hidup_maks": 48.4
+  "siklus_alfa": {
+    "umur_0": 0.0,
+    "umur_tengah": 0.268,
+    "umur_habis": 0.0
+  },
+  "butir": {
+    "melaju": 134,
+    "diam": 0,
+    "alfa_maks": 129
   },
   "integrasi": {
     "300": {
-      "seluruh": 0.631,
-      "pita": 2.004,
-      "luas": 0.019
+      "seluruh": 0.603,
+      "pita": 1.944,
+      "luas": 0.018
     },
     "330": {
-      "seluruh": 0.513,
-      "pita": 2.685,
+      "seluruh": 0.524,
+      "pita": 2.744,
       "luas": 0.018
     },
     "540": {
-      "seluruh": 1.093,
-      "pita": 1.307,
-      "luas": 0.055
+      "seluruh": 0.546,
+      "pita": 0.789,
+      "luas": 0.017
     },
     "885": {
-      "seluruh": 0.175,
-      "pita": 0.912,
-      "luas": 0.013
+      "seluruh": 0.179,
+      "pita": 0.931,
+      "luas": 0.014
     }
   },
-  "bergerak": 3.894,
+  "bergerak": 3.895,
   "akhir_vs_tengah": [
-    0.175,
-    1.093
+    0.179,
+    0.546
   ],
   "gagal": [],
   "lulus": true

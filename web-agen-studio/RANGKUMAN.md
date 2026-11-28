@@ -15,7 +15,7 @@ Video 30 detik dirender frame-by-frame (bukan slideshow) dari simulasi lalu
 lintas berkecepatan nyata: **nol tabrakan di 900 frame**, hero menyalip tiga kali
 dan mengerem kalau celah tidak ada. Suara divalidasi STT balik (5/5 frasa WER
 0,0), ada **versi bernarasi** yang terbukti terdengar (korelasi 0,819), halaman
-lulus audit 100/100, 20/20 uji terima lulus, agen `plan/run` lulus 7/7, dan image
+lulus audit 100/100, 21/21 uji terima lulus, agen `plan/run` lulus 7/7, dan image
 Docker-nya sudah diuji jalan. Yang belum: 126 fitur otonom dan deploy Fly
 sungguhan (butuh token).
 
@@ -97,7 +97,7 @@ validasi, mesin berikut dicoba dan hasil terbaik dipakai. Fallback terbukti
 
 ---
 
-## 3. Uji terima T01-T20 — `logs/acceptance.md`
+## 3. Uji terima T01-T21 — `logs/acceptance.md`
 
 | Kode | Hasil | Bukti |
 |---|---|---|
@@ -121,8 +121,9 @@ validasi, mesin berikut dicoba dan hasil terbaik dipakai. Fallback terbukti
 | T18 | lulus | tanpa `xfade`/`crossfade`/`Image.blend` |
 | T19 | lulus | bunuh proses 1 segmen → lanjutan selesai |
 | T20 | lulus | hash video, report, tagline tercatat |
+| T21 | lulus | metadata jujur: `provider=prosedural renderer=mesh_datar_prosedural photoreal=False` |
 
-**20 lulus · 0 sebagian · 0 belum.** `python3 tests/run_all.py` → 9 tahap lulus
+**21 lulus · 0 sebagian · 0 belum.** `python3 tests/run_all.py` → 12 tahap lulus
 (tahap narasi ikut dijalankan kalau `out/video/hero-narasi.mp4` ada).
 
 Bug nyata yang ditemukan uji, bukan dari membaca kode:
@@ -158,7 +159,7 @@ Bug nyata yang ditemukan uji, bukan dari membaca kode:
 | `pipeline/build/build_site.py` | `ui/` + media → `dist/` (alias `kantor.html`) |
 | `pipeline/qa/audit_site.py` | skor 0-100 dari pemeriksaan nyata |
 | `pipeline/deploy/dry_run.py` | pindai rahasia + manifest hash |
-| `tests/acceptance.py` | T01-T20 (+ `--cepat` untuk CI tanpa media) |
+| `tests/acceptance.py` | T01-T21 (+ `--cepat` untuk CI tanpa media) |
 | `tests/check_narasi.py` | bukti narasi terdengar (korelasi + RMS per scene) |
 | `tests/voice_acceptance.py` | T11/T12 |
 | `tests/run_all.py` | 9 tahap berurutan |
@@ -166,7 +167,7 @@ Bug nyata yang ditemukan uji, bukan dari membaca kode:
 | `scripts/serve_ui.py` | server statis + `/api/status` |
 | `scripts/env_check.py` | `logs/env-check.txt` |
 | `Dockerfile` · `fly.toml` · `requirements-web.txt` | image web 643 MB, sudah diuji jalan di port 12001 |
-| `.github/workflows/studio.yml` | CI: build, audit, dry-run, T01-T20 cepat |
+| `.github/workflows/studio.yml` | CI: build, audit, dry-run, T01-T21 cepat |
 
 ---
 
@@ -207,7 +208,7 @@ cd web-agen-studio
 
 python3 scripts/env_check.py            # logs/env-check.txt
 python3 tests/run_all.py                # 9 tahap
-python3 tests/acceptance.py             # T01-T20 (penuh)
+python3 tests/acceptance.py             # T01-T21 (penuh)
 python3 tests/acceptance.py --cepat     # tanpa media/model (dipakai CI)
 python3 tests/voice_acceptance.py       # T11/T12 -> logs/voice-check.md
 

@@ -327,6 +327,13 @@ def main() -> None:
         "narasi": args.narasi,
         "narasiEngine": (narasi_info or {}).get("engine"),
         "narasiWer": ((narasi_info or {}).get("validasi") or {}).get("wer"),
+        # Asal-usul gambar, ditulis apa adanya. Renderer ini menyusun mesh
+        # datar; menyebutnya fotoreal adalah klaim palsu, dan tidak ada
+        # penyedia video berbayar yang dipakai di jalur ini.
+        "video_provider": "prosedural",
+        "renderer": "mesh_datar_prosedural",
+        "photoreal": False,
+        "fallback_reason": "missing_paid_video_key",
     }
     with open(args.out + ".meta.json", "w") as f:
         json.dump(meta, f, indent=2)

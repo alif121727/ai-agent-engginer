@@ -20,7 +20,8 @@
 | T16 | >=3 overtake | lulus | 4 overtake terdeteksi |
 | T17 | Hero sendirian 23-27 detik | lulus | deteksi hero sendirian setelah detik 23 |
 | T18 | Tidak ada crossfade di render.py | lulus | tidak ada xfade/crossfade/Image.blend |
+| T21 | Metadata jujur: prosedural, bukan fotoreal | lulus | provider=prosedural renderer=mesh_datar_prosedural photoreal=False |
 | T19 | Resume setelah kill di tengah | lulus | segmen tersisa setelah kill: 1, lanjut selesai: True |
 | T20 | Semua output + hash tercatat | lulus | out/video/hero.mp4 25386824 B b51397c3f578; logs/video-check/report.json 347 B eb5acdebe0ac; data/tagline.json 568 B 44d9cafc56fd |
 
-Ringkas: 20 lulus · 0 sebagian · 0 belum.
+Ringkas: 21 lulus · 0 sebagian · 0 belum.

@@ -64,7 +64,7 @@ UI 4 ruang (Planner/Builder/QA/Deploy) + 180 fitur (P1-P4, P7, P8). Lihat
 
 ```bash
 python3 scripts/env_check.py                 # logs/env-check.txt
-python3 tests/run_all.py                     # 8 tahap: video, suara, build, audit, deploy, T01-T20
+python3 tests/run_all.py                     # 12 tahap: video, suara, build, audit, deploy, T01-T21
 python3 tests/voice_acceptance.py            # T11 (WER) + T12 (fallback) -> logs/voice-check.md
 python3 pipeline/build/build_site.py         # ui/ + media -> dist/
 python3 pipeline/qa/audit_site.py --dir dist # skor 0-100 -> logs/qa-report.md

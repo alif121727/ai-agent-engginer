@@ -46,7 +46,7 @@ Lighthouse, rollback) dan tidak selesai dalam satu putaran bersama video/suara.
 
 ---
 
-## 3. Uji terima T01-T20
+## 3. Uji terima T01-T21
 
 Sumber: `logs/acceptance.md`, dihasilkan `tests/acceptance.py`.
 
@@ -72,6 +72,7 @@ Sumber: `logs/acceptance.md`, dihasilkan `tests/acceptance.py`.
 | T18 | lulus | tidak ada `xfade`/`crossfade`/`Image.blend` di kode render |
 | T19 | lulus | proses dibunuh setelah 1 segmen, lanjutan selesai (tulis atomik) |
 | T20 | lulus | hash dicatat: video, report, tagline |
+| T21 | lulus | metadata jujur: prosedural, bukan fotoreal |
 
 Dua bug ditemukan karena uji ini, bukan karena membaca kode:
 `--no-audio` membuat `narasi_info` tidak terdefinisi (T19 gagal), dan segmen
@@ -134,7 +135,7 @@ cd web-agen-studio
 # 0. lingkungan
 python3 scripts/env_check.py                 # -> logs/env-check.txt
 
-# 1. seluruh uji (video, suara, build, audit, deploy dry-run, T01-T20)
+# 1. seluruh uji (video, suara, build, audit, deploy dry-run, T01-T21)
 python3 tests/run_all.py                     # akhir: "12/12 tahap lulus"
 
 # 2. suara saja (model piper diunduh sekali)

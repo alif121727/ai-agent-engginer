@@ -12,5 +12,9 @@
   "bytes": 473305,
   "narasi": null,
   "narasiEngine": null,
-  "narasiWer": null
+  "narasiWer": null,
+  "video_provider": "prosedural",
+  "renderer": "mesh_datar_prosedural",
+  "photoreal": false,
+  "fallback_reason": "missing_paid_video_key"
 }

@@ -23,11 +23,25 @@ try {
  * Semua kode memanggil `spawnSync('ffmpeg')`, jadi cukup perbaiki PATH di sini
  * sekali agar API dan worker sama-sama menemukannya.
  */
+/**
+ * Direktori biner. Venv Piper SENGAJA tidak dimasukkan ke PATH: venv itu hanya
+ * berisi piper-tts, sehingga menaruhnya lebih depan membuat `python3` menunjuk
+ * ke venv tanpa pytest dan gerbang tes gagal. Piper dikenali lewat `PIPER_BIN`.
+ */
 const toolDirs = [
   path.join(root, 'tools', 'bin'),
   '/workspace/tools/bin',
   '/usr/local/bin',
+  '/opt/piper/bin',
   path.join(os.homedir(), '.local', 'bin'),
+];
+
+const PIPER_BIN_CANDIDATES = [
+  process.env.PIPER_BIN ?? '',
+  path.join(root, 'tools', 'venv', 'bin', 'piper'),
+  '/workspace/tools/venv/bin/piper',
+  path.join(os.homedir(), '.local', 'bin', 'piper'),
+  '/opt/piper/bin/piper',
 ];
 
 /**
@@ -46,6 +60,40 @@ const hasTool = (name: string) =>
         return false;
       }
     });
+
+/**
+ * Piper ikut dicari, bukan hanya ffmpeg. `scripts/ensure-tools.sh` memasangnya
+ * di `/workspace/tools/venv/bin` setelah reset sandbox; kalau direktori itu
+ * tidak masuk PATH, `spawnSync('piper')` gagal dan narasi senyap padahal
+ * binernya ada.
+ */
+const PIPER_MODEL_CANDIDATES = [
+  process.env.PIPER_MODEL ?? '',
+  path.join(root, 'assets', 'tts', 'id_ID-news_tts-medium.onnx'),
+  '/workspace/tools/piper-voices/id_ID-news_tts-medium.onnx',
+];
+
+for (const dir of toolDirs) {
+  try {
+    fs.accessSync(dir, fs.constants.R_OK);
+  } catch {
+    continue;
+  }
+  if (dir !== path.join(os.homedir(), '.local', 'bin')) {
+    const parts = (process.env.PATH ?? '').split(path.delimiter);
+    if (!parts.includes(dir)) process.env.PATH = `${dir}${path.delimiter}${process.env.PATH ?? ''}`;
+  }
+}
+
+if (!process.env.PIPER_BIN) {
+  const bin = PIPER_BIN_CANDIDATES.find((file) => file && fs.existsSync(file));
+  if (bin) process.env.PIPER_BIN = bin;
+}
+
+if (!process.env.PIPER_MODEL) {
+  const model = PIPER_MODEL_CANDIDATES.find((file) => file && fs.existsSync(file));
+  if (model) process.env.PIPER_MODEL = model;
+}
 
 const missing = ['ffmpeg', 'ffprobe'].filter((name) => !hasTool(name));
 

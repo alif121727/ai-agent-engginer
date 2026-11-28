@@ -988,6 +988,77 @@ await check('worker baru memulihkan job yatim seketika, tanpa menunggu 15 menit'
   assert(pulihTepi.includes(job.id), 'job dengan updated_at = batas tidak dipulihkan');
 });
 
+// --------------------------------------------------------------- preflight
+
+const probeDasar = {
+  ffmpeg: true, ffprobe: true, piper: true, modelTts: '/tmp/model.onnx',
+  llmConfigured: false, llmAvailable: null, llmBalanceUsd: null, llmNote: 'tidak diperiksa',
+  videoProviders: [] as string[],
+};
+
+await check('preflight: kekurangan opsional tidak memblokir render', async () => {
+  const { evaluatePreflight, requirementsFromEnv } = await import('../src/core/preflight.ts');
+  const req = requirementsFromEnv({} as NodeJS.ProcessEnv);
+  const lap = evaluatePreflight(req, probeDasar);
+  assert(lap.ok, 'preflight tanpa flag wajib harus lulus');
+  assert(lap.checks.some((c) => c.id === 'llm' && !c.ok), 'kekurangan LLM harus tetap dilaporkan');
+  assert(
+    lap.checks.find((c) => c.id === 'llm')?.catatan.includes('no_llm_key'),
+    'alasan fallback harus berupa kode mesin, bukan prosa kosong',
+  );
+});
+
+await check('preflight: REQUIRE_LLM=1 memblokir start, bukan fallback diam-diam', async () => {
+  const { evaluatePreflight, requirementsFromEnv } = await import('../src/core/preflight.ts');
+  const req = requirementsFromEnv({ REQUIRE_LLM: '1' } as NodeJS.ProcessEnv);
+  const lap = evaluatePreflight(req, probeDasar);
+  assert(!lap.ok, 'dependensi wajib yang hilang harus menggagalkan preflight');
+  assert(lap.wajibGagal.includes('llm'), `wajibGagal: ${lap.wajibGagal.join(',')}`);
+});
+
+await check('preflight: saldo 0 dianggap tidak siap walau kunci ada', async () => {
+  const { evaluatePreflight, requirementsFromEnv } = await import('../src/core/preflight.ts');
+  const lap = evaluatePreflight(requirementsFromEnv({} as NodeJS.ProcessEnv), {
+    ...probeDasar, llmConfigured: true, llmAvailable: false,
+    llmBalanceUsd: '0.00', llmNote: 'deepseek_http_402_balance_zero',
+  });
+  const llm = lap.checks.find((c) => c.id === 'llm');
+  assert(llm && !llm.ok, 'kunci ada + saldo 0 harus dianggap tidak siap');
+});
+
+await check('preflight: fotoreal wajib tanpa dependensi harus gagal', async () => {
+  const { evaluatePreflight, requirementsFromEnv } = await import('../src/core/preflight.ts');
+  const lap = evaluatePreflight(requirementsFromEnv({ PHOTOREAL_REQUIRED: '1' } as NodeJS.ProcessEnv), probeDasar);
+  assert(!lap.ok, 'PHOTOREAL_REQUIRED=1 tanpa penyedia harus gagal, bukan dirender lalu diklaim');
+  assert(lap.wajibGagal.includes('fotoreal'), `wajibGagal: ${lap.wajibGagal.join(',')}`);
+});
+
+await check('preflight: kunci video terbaca dari beberapa nama env', async () => {
+  const { videoProvidersFromEnv } = await import('../src/core/preflight.ts');
+  assert(videoProvidersFromEnv({} as NodeJS.ProcessEnv).length === 0, 'tanpa kunci harus kosong');
+  assert(videoProvidersFromEnv({ RUNWAY_API_KEY: 'x' } as NodeJS.ProcessEnv).includes('RUNWAY_API_KEY'),
+    'RUNWAY_API_KEY harus terdeteksi');
+  assert(videoProvidersFromEnv({ VIDEO_PROVIDER_URL: 'u', VIDEO_PROVIDER_API_KEY: 'k' } as NodeJS.ProcessEnv)
+    .includes('video_provider'), 'pasangan VIDEO_PROVIDER_* harus terdeteksi');
+});
+
+await check('script.json menulis kode alasan fallback, bukan hanya prosa', async () => {
+  const { ALASAN_LLM } = await import('../src/pipeline/script.ts');
+  const { buildScript } = await import('../src/pipeline/script.ts');
+  const draft = await buildScript(
+    {
+      brief: { model: 'Toyota GR Supra', durasi: 18, rasio: '16:9' } as never,
+      scenes: [{ index: 0, key: 'hook', onScreenText: 'Supra', duration: 3 }] as never,
+      specs: [] as never,
+      detail: null,
+    },
+    { useLlm: false },
+  );
+  assert(draft.sumber === 'lokal', 'useLlm:false harus menghasilkan naskah lokal');
+  assert(ALASAN_LLM.balance === 'deepseek_http_402_balance_zero', 'kode saldo habis harus stabil');
+  assert(ALASAN_LLM.kunci === 'llm_key_rejected', 'kode kunci ditolak harus stabil');
+});
+
 // ------------------------------------------------ pencarian model otomatis
 
 await check('pencarian model menerima nama panggilan, bukan hanya nama persis', async () => {
@@ -2502,7 +2573,9 @@ await check('naskah memakai LLM saat tersedia, dan memvalidasi balasannya', asyn
   // Server tiruan: meniru bentuk balasan OpenAI chat/completions.
   let diterima = 0;
   const server = http.createServer((req, res) => {
-    diterima += 1;
+    // Preflight menanyakan /user/balance lebih dulu; yang diuji adalah jumlah
+    // panggilan chat/completions, bukan total permintaan HTTP.
+    if (req.url?.includes('/chat/completions')) diterima += 1;
     let body = '';
     req.on('data', (c) => (body += c));
     req.on('end', () => {

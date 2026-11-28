@@ -62,6 +62,38 @@ ke `main` dan setiap pull request, jadi masalah terlihat sebelum deploy.
 `ffprobe` tes audio gagal dengan pesan yang menyesatkan. `src/core/env.ts`
 melakukan hal yang sama otomatis saat API/worker/test dijalankan.
 
+### Setelah sandbox/container reset
+
+Sandbox kerja me-reset PATH dan paket setiap restart. Satu perintah memulihkan
+semuanya (idempoten, tidak mengunduh ulang bila sudah ada):
+
+```bash
+source scripts/ensure-tools.sh   # ffmpeg + ffprobe + Piper (venv + model id_ID)
+bash scripts/preflight.sh        # laporan alat & kunci, ditulis ke logs/preflight.json
+```
+
+Piper dipasang ke `/workspace/tools/venv` dengan model Bahasa Indonesia
+`id_ID-news_tts-medium`. Tanpa Piper, narasi senyap dan gerbang QA
+`narasi-ada` menolak render — dulu kegagalan ini menyamar sebagai bug pipeline.
+
+### Preflight dan fallback yang jujur
+
+`scripts/preflight.sh` memeriksa ffmpeg, ffprobe, Piper + model, saldo LLM,
+kunci video berbayar, dan klaim fotoreal. Aturannya:
+
+| Flag | `0` (bawaan) | `1` |
+|---|---|---|
+| `REQUIRE_LLM` | naskah lokal, alasan dicatat | preflight gagal (exit 1) |
+| `REQUIRE_PIPER` | narasi dilewati dengan catatan | preflight gagal |
+| `REQUIRE_PAID_VIDEO` | aset lokal, alasan dicatat | preflight gagal |
+| `PHOTOREAL_REQUIRED` | label `stylized/procedural` | gagal bila tak ada Blender/NeRF/penyedia |
+
+Alasan fallback ditulis sebagai kode mesin, bukan prosa: `script.json` memuat
+`script_source`, `fallback_reason`, `llm_balance_usd`; `render-result.json`
+memuat `video_provider`, `renderer`, `photoreal` (selalu `false` untuk jalur
+ffmpeg foto/mesh datar). Saldo LLM diperiksa dulu (cache 10 menit); saldo 0
+tidak lagi menghabiskan satu putaran panggilan 402.
+
 ## Alamat permanen
 
 Tautan sandbox (`work-*.prod-runtime.all-hands.dev`) mati saat sesi berakhir.

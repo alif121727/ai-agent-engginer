@@ -31,6 +31,16 @@ export interface RenderResult {
   hasAudio: boolean;
   bitrateKbps: number;
   transitions: number;
+  /** Penyedia yang benar-benar dipakai; kosong berarti aset lokal. */
+  video_provider: string;
+  /** Kode mesin bila jalur cadangan dipakai (mis. `missing_paid_video_key`). */
+  fallback_reason: string | null;
+  /**
+   * Selalu false di sini. Jalur ini menyusun foto diam dengan ffmpeg, bukan
+   * renderer fotoreal; memberi label true adalah klaim palsu.
+   */
+  photoreal: false;
+  renderer: string;
 }
 
 /** Duration of the cross-fade between clips, in seconds. */
@@ -404,6 +414,22 @@ export async function assembleVideo(ctx: AgentContext): Promise<RenderResult> {
     path.join(jobDir(ctx.jobId), 'preview.jpg'),
   );
 
+  /**
+   * Asal-usul gambar ditulis apa adanya: aset dari penyedia mana, atau murni
+   * susunan lokal. Tanpa ini, video hasil foto Wikimedia + Ken Burns mudah
+   * disebut "AI fotoreal" oleh siapa pun yang membaca metadatanya.
+   */
+  const asalUsul = () => {
+    const penyedia = [...new Set(assets.map((a) => a.provider).filter(Boolean))];
+    const adaPenyedia = penyedia.length > 0;
+    return {
+      video_provider: adaPenyedia ? penyedia.join(',') : 'lokal',
+      fallback_reason: adaPenyedia ? null : 'missing_paid_video_key',
+      photoreal: false as const,
+      renderer: adaPenyedia ? 'penyedia_eksternal+ffmpeg' : 'ffmpeg_foto_diam',
+    };
+  };
+
   const expected = scenes.reduce((sum, s) => sum + s.duration, 0);
   const result: RenderResult = {
     file: outFile,
@@ -417,6 +443,7 @@ export async function assembleVideo(ctx: AgentContext): Promise<RenderResult> {
     hasAudio: withAudio,
     bitrateKbps: Math.round(((fs.statSync(outFile).size * 8) / Math.max(1, probe.durationSec ?? 1)) / 1000),
     transitions,
+    ...asalUsul(),
   };
 
   // The render stage owns this check so a broken file never reaches QA with a

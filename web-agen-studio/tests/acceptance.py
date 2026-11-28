@@ -229,6 +229,16 @@ def t13_t18_video() -> None:
     catat("T18", "Tidak ada crossfade di render.py",
           "lulus" if not terlarang else "tidak",
           "tidak ada xfade/crossfade/Image.blend" if not terlarang else f"ditemukan {terlarang}")
+    # Kejujuran metabdata: renderer mesh datar tidak boleh mengaku fotoreal, dan
+    # penyedia harus disebut apa adanya. Tanpa gerbang ini, label "fotoreal"
+    # hanya jadi tulisan pemasaran yang tidak bisa diperiksa.
+    jujur = (meta.get("photoreal") is False
+             and meta.get("video_provider") == "prosedural"
+             and meta.get("renderer") == "mesh_datar_prosedural")
+    catat("T21", "Metadata jujur: prosedural, bukan fotoreal",
+          "lulus" if jujur else "tidak",
+          f"provider={meta.get('video_provider')} renderer={meta.get('renderer')} "
+          f"photoreal={meta.get('photoreal')}")
 
 
 def t19_resume() -> None:

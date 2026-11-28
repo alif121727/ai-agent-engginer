@@ -15,6 +15,7 @@
  */
 import { z } from 'zod';
 import type { Brief, ScenePlan } from '../core/types.ts';
+import { jelaskanAlasan, llmReady } from '../core/preflight.ts';
 
 /** Rata-rata kecepatan bicara Piper Indonesia, diukur dari 80 karakter = 6,9 dtk. */
 export const CHARS_PER_SECOND = 11.5;
@@ -54,6 +55,13 @@ export interface ScriptDraft {
   /** Dari mana naskah berasal; dipakai log job dan panel artefak. */
   sumber: 'llm' | 'lokal';
   catatan?: string;
+  /**
+   * Kode mesin, bukan prosa: kenapa jalur cadangan dipakai. Ditulis ke
+   * `script.json` supaya bisa disaring tanpa membaca kalimat.
+   */
+  fallback_reason?: string;
+  /** Saldo LLM saat naskah dibuat ("0.00" berarti habis, bukan tidak diketahui). */
+  llm_balance_usd?: string | null;
 }
 
 export interface SpecLine {
@@ -104,6 +112,22 @@ export function llmConfig(): LlmConfig | null {
   const model = process.env.LLM_MODEL ?? '';
   if (!baseUrl || !apiKey || !model) return null;
   return { baseUrl, apiKey, model };
+}
+
+/** Kode mesin untuk panel artefak; prosa `catatan` tetap ditulis terpisah. */
+export const ALASAN_LLM = {
+  balance: 'deepseek_http_402_balance_zero',
+  kunci: 'llm_key_rejected',
+  waktu: 'llm_timeout',
+  gagal: 'llm_failed',
+} as const;
+
+function kodeAlasan(alasan?: string): string {
+  const t = (alasan ?? '').toLowerCase();
+  if (t.includes('402') || t.includes('saldo')) return ALASAN_LLM.balance;
+  if (t.includes('401') || t.includes('403') || t.includes('ditolak')) return ALASAN_LLM.kunci;
+  if (t.includes('batas waktu')) return ALASAN_LLM.waktu;
+  return ALASAN_LLM.gagal;
 }
 
 export function llmTersedia(): boolean {
@@ -401,13 +425,34 @@ export async function buildScript(
   input: ScriptInput,
   opts: { useLlm?: boolean; timeoutMs?: number } = {},
 ): Promise<ScriptDraft> {
-  if (opts.useLlm !== false && llmTersedia()) {
-    const percobaan = await generateScriptWithLlm(input, opts);
-    if (percobaan.draft) return percobaan.draft;
+  if (opts.useLlm === false || !llmTersedia()) {
+    const lokal = buildLocalScript(input);
+    return llmTersedia()
+      ? lokal
+      : { ...lokal, fallback_reason: 'no_llm_key', catatan: 'kunci LLM tidak diset; dipakai naskah lokal' };
+  }
+
+  // Jangan panggil API berbayar sebelum tahu saldonya. Saldo 0 hanya
+  // menghasilkan 402 dan satu putaran percobaan yang sia-sia; memeriksanya
+  // lebih dulu membuat fallback cepat dan alasannya tepat.
+  const siap = await llmReady();
+  if (!siap.ready) {
     return {
       ...buildLocalScript(input),
-      catatan: `${percobaan.alasan ?? 'LLM gagal'}; dipakai naskah lokal`,
+      catatan: `${jelaskanAlasan(siap.reason ?? ALASAN_LLM.balance)} (${siap.reason ?? ALASAN_LLM.balance}); dipakai naskah lokal`,
+      fallback_reason: siap.reason ?? ALASAN_LLM.balance,
+      llm_balance_usd: siap.balanceUsd ?? null,
     };
   }
-  return buildLocalScript(input);
+
+  const percobaan = await generateScriptWithLlm(input, opts);
+  if (percobaan.draft) {
+    return { ...percobaan.draft, llm_balance_usd: siap.balanceUsd ?? null };
+  }
+  return {
+    ...buildLocalScript(input),
+    catatan: `${percobaan.alasan ?? 'LLM gagal'}; dipakai naskah lokal`,
+    fallback_reason: kodeAlasan(percobaan.alasan),
+    llm_balance_usd: siap.balanceUsd ?? null,
+  };
 }

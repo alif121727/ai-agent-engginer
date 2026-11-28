@@ -41,3 +41,12 @@ public/media/
 
 # Biner lokal (flyctl 112 MB) — jangan masuk repo; .dockerignore juga mengecualikan.
 web-agen-studio/tools/
+
+# Laporan preflight & cache saldo LLM: berisi keadaan mesin saat itu, bukan kode.
+# Hanya /logs di akar; web-agen-studio/logs tetap dilacak karena berisi bukti uji.
+/logs/
+config/llm-balance.json
+
+# Bytecode Python (dulu ikut ter-commit dan berubah setiap tes).
+__pycache__/
+*.pyc

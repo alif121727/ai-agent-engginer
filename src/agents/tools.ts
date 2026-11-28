@@ -197,12 +197,17 @@ tool('write_script', 'Tulis narasi dan teks layar', async (_args, ctx) => {
       }
     : null;
   const draft = await buildScript({ brief, scenes, specs, detail });
+  // `sumber` dipertahankan karena UI membacanya; `script_source` dan
+  // `fallback_reason` adalah bentuk mesin yang bisa disaring tanpa prosa.
   const script = {
     model: draft.model,
     tagline: draft.tagline,
     lines: draft.lines,
     sumber: draft.sumber,
+    script_source: draft.sumber,
     catatan: draft.catatan,
+    fallback_reason: draft.fallback_reason,
+    llm_balance_usd: draft.llm_balance_usd ?? null,
   };
   writeOwned(ctx, 'script.json', script);
   await ctx.log(

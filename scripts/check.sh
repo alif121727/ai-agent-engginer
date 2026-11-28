@@ -23,6 +23,9 @@ step() {
 # ffmpeg/ffprobe dulu: tanpanya banyak langkah lain gagal dengan pesan menyesatkan.
 source scripts/ensure-tools.sh >/dev/null 2>&1 || bash scripts/ensure-tools.sh
 
+# Preflight: melaporkan alat/kunci yang hilang. Hanya memblokir kalau
+# REQUIRE_*=1 diset, jadi gerbang harian tetap jalan di mesin tanpa kunci.
+step "Preflight alat & kunci" bash scripts/preflight.sh
 step "Tipe TypeScript studio" npm run --silent typecheck:studio
 # Build dulu: menyalin sw.js/manifest.json ke public/, yang diperiksa npm test.
 step "Build studio" npm run --silent build:studio

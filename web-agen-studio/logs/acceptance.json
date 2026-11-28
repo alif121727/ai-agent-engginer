@@ -108,6 +108,12 @@
     "bukti": "tidak ada xfade/crossfade/Image.blend"
   },
   {
+    "kode": "T21",
+    "nama": "Metadata jujur: prosedural, bukan fotoreal",
+    "status": "lulus",
+    "bukti": "provider=prosedural renderer=mesh_datar_prosedural photoreal=False"
+  },
+  {
     "kode": "T19",
     "nama": "Resume setelah kill di tengah",
     "status": "lulus",

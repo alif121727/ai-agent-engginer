@@ -123,7 +123,10 @@ export function piperBinary(): string | null {
   const explicit = process.env.PIPER_BIN;
   if (explicit && fs.existsSync(explicit)) return explicit;
   const kandidat = [
+    path.join(process.cwd(), 'tools', 'venv', 'bin', 'piper'),
+    '/workspace/tools/venv/bin/piper',
     path.join(process.env.HOME ?? '', '.local/bin/piper'),
+    '/opt/piper/bin/piper',
     '/usr/local/bin/piper',
     '/usr/bin/piper',
   ];

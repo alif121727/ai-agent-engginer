@@ -397,3 +397,10 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
 - Pole `narasi_info` harus diinisialisasi sebelum cabang `--no-audio`.
 - Segmen video ditulis `.tmp.mp4` + `os.replace`; resume cek ffprobe.
 - Jangan `git add -A` sebelum memastikan `dist/` dan `assets/tts/*.onnx` diabaikan.
+- gTTS BUKAN diblokir di sandbox ini (translate.google.com 200) dan lebih wajar
+  dari piper; edge-tts tetap 403. Rantai TTS memilih mesin lewat WER, bukan urutan.
+- Naskah AI tanpa saldo: llama-cpp-python + Qwen2.5-1.5B GGUF (assets/llm,
+  gitignored). Pakai create_chat_completion + few-shot + retry.
+- Setiap mesin TTS menulis .tmp lalu os.replace; edge-tts menimpa output 0 byte.
+- Docker tersedia via sudo; Dockerfile web wajib COPY out/ dan logs/video-check/.
+- Prefix `.gguf` dan `assets/llm/` harus gitignored (limit GitHub 100 MB).

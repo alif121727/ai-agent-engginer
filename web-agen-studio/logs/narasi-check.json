@@ -1,5 +1,5 @@
 {
-  "korelasi_selubung": 0.819,
+  "korelasi_selubung": 0.839,
   "scene_lebih_keras": "5/5",
   "detail": [
     {
@@ -17,20 +17,20 @@
     {
       "scene": 3,
       "rms_narasi": -11.5,
-      "rms_tanpa": -16.4,
-      "naik_db": 4.8
+      "rms_tanpa": -14.4,
+      "naik_db": 2.8
     },
     {
       "scene": 4,
-      "rms_narasi": -11.6,
-      "rms_tanpa": -16.9,
-      "naik_db": 5.3
+      "rms_narasi": -11.5,
+      "rms_tanpa": -14.6,
+      "naik_db": 3.1
     },
     {
       "scene": 5,
       "rms_narasi": -11.5,
-      "rms_tanpa": -13.5,
-      "naik_db": 2.0
+      "rms_tanpa": -14.0,
+      "naik_db": 2.5
     }
   ],
   "lulus": true

@@ -2,8 +2,8 @@
 
     python3 tests/run_all.py
 
-Tahap: gerbang video -> API status -> suara -> build -> audit -> deploy dry-run
--> status fitur -> uji terima T01-T20.
+Tahap: gerbang video -> tabrakan -> VFX -> API status -> suara -> build -> audit ->
+deploy dry-run -> status fitur -> uji terima T01-T20.
 """
 import subprocess
 import sys
@@ -11,6 +11,7 @@ import sys
 TAHAP = [
     ("uji video (gerbang dari file)", [sys.executable, "tests/check_video.py"]),
     ("uji tabrakan", [sys.executable, "tests/check_tabrakan.py"]),
+    ("uji VFX (siklus hidup efek)", [sys.executable, "tests/check_vfx.py"]),
     ("uji agen", [sys.executable, "tests/check_agent.py"]),
     ("uji narasi (kalau ada)", [sys.executable, "tests/check_narasi.py"]),
     ("uji API status", [sys.executable, "tests/test_api_status.py"]),

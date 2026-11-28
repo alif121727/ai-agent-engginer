@@ -1,7 +1,7 @@
 {
   "model": "toyota-gr-supra",
   "modelName": "Toyota GR Supra",
-  "sidikSumber": "1b7edde36f",
+  "sidikSumber": "15b171eea9",
   "dur": 30.0,
   "fps": 30,
   "aspect": "16:9",
@@ -9,7 +9,7 @@
   "height": 1080,
   "frames": 900,
   "out": "out/video/hero.mp4",
-  "bytes": 24262632,
+  "bytes": 26459003,
   "narasi": null,
   "narasiEngine": null,
   "narasiWer": null

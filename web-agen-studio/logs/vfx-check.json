@@ -1,0 +1,42 @@
+{
+  "selubung": [
+    0.0,
+    0.0,
+    1.0,
+    0.0,
+    0.0
+  ],
+  "kilau": {
+    "padam_maks": 0.0,
+    "hidup_maks": 48.4
+  },
+  "integrasi": {
+    "300": {
+      "seluruh": 0.631,
+      "pita": 2.004,
+      "luas": 0.019
+    },
+    "330": {
+      "seluruh": 0.513,
+      "pita": 2.685,
+      "luas": 0.018
+    },
+    "540": {
+      "seluruh": 1.093,
+      "pita": 1.307,
+      "luas": 0.055
+    },
+    "885": {
+      "seluruh": 0.175,
+      "pita": 0.912,
+      "luas": 0.013
+    }
+  },
+  "bergerak": 3.894,
+  "akhir_vs_tengah": [
+    0.175,
+    1.093
+  ],
+  "gagal": [],
+  "lulus": true
+}

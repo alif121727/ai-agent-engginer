@@ -87,7 +87,7 @@ Artefak publik (`dist/`, dari `logs/deploy-manifest.json`):
 
 | Berkas | Ukuran | SHA1 (16) |
 |---|---|---|
-| `hero.mp4` | 24.262.632 B | `74fdbdfc278a5e59` |
+| `hero.mp4` | 26.459.003 B | `226d7af249089bf6` |
 | `index.html` | 5.415 B | `dc44efadca096db2` |
 | `kantor-4-ruang.html` | 18.007 B | `e348a353ed245d3f` |
 | `kantor.html` (salinan) | 18.007 B | `e348a353ed245d3f` |
@@ -120,7 +120,7 @@ features.md, voice-check.md|json, deploy-manifest.json}`.
    lampu sudah terpisah, tapi tidak ada vinil/refleksi bodi).
 6. **Planner/Builder/Deploy belum otonom**; tombol "Setujui & kirim" simulasi.
 7. **Deploy Fly sudah jalan** (v12, 28-11-2026):
-   https://ai-agent-engginer.fly.dev — `/hero.mp4` 24.262.632 B,
+   https://ai-agent-engginer.fly.dev — `/hero.mp4` 26.459.003 B,
    `/api/status` gerbang lulus. Machine berhenti sendiri saat sepi
    (`auto_stop_machines = stop`); permintaan pertama membangunkannya.
 
@@ -135,7 +135,7 @@ cd web-agen-studio
 python3 scripts/env_check.py                 # -> logs/env-check.txt
 
 # 1. seluruh uji (video, suara, build, audit, deploy dry-run, T01-T20)
-python3 tests/run_all.py                     # akhir: "11/11 tahap lulus"
+python3 tests/run_all.py                     # akhir: "12/12 tahap lulus"
 
 # 2. suara saja (model piper diunduh sekali)
 pip install -r requirements.txt

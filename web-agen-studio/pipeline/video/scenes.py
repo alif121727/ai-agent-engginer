@@ -13,6 +13,7 @@ from . import caption
 from . import mesh
 from . import postfx
 from . import traffic
+from . import vfx
 from .traffic import LANE_W
 
 FOG = np.array([46, 50, 70], dtype=np.float32)
@@ -68,8 +69,10 @@ def _shade(base: np.ndarray, normal: np.ndarray) -> np.ndarray:
 
 
 class SceneGraph:
-    def __init__(self, model: dict, others: list, width: int, height: int, fps: int, dur: float, root: str = "."):
+    def __init__(self, model: dict, others: list, width: int, height: int, fps: int, dur: float,
+                 root: str = ".", vfx_on: bool = True):
         self.W, self.H = width, height
+        self.vfx_on = vfx_on
         self.fps, self.dur = fps, dur
         self.rng = np.random.default_rng(17)
         self.root = root
@@ -613,14 +616,14 @@ class SceneGraph:
         # Bayangan dulu (di bawah mobil), lalu mobil, lalu pantulan di aspal.
         bawah = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
         for car in mobil:
-            if car.z >= -9:
+            if car.z > traffic.Z_BELAKANG:
                 self._shadow(bawah, car.x, car.z)
         self._shadow(bawah, hero_x, 0.0, panjang=2.5)
         pil.alpha_composite(bawah)
         draw = ImageDraw.Draw(pil)
 
         for car in mobil:
-            if car.z < -9:
+            if car.z <= traffic.Z_BELAKANG:
                 continue
             self._draw_car(draw, car.x, car.z, self.other_colors[car.variant % len(self.other_colors)],
                            wheel_angle=travel / mesh.WHEEL_R)
@@ -634,13 +637,19 @@ class SceneGraph:
         # Aspal basah: pantulan tiap mobil, dopet makin ke bawah.
         pantul = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
         for car in mobil:
-            if car.z >= -9:
+            if car.z > traffic.Z_BELAKANG:
                 self._reflection(pantul, car.x, car.z, self.other_colors[car.variant % len(self.other_colors)])
         self._reflection(pantul, hero_x, 0.0, self.hero_color, hero=True)
         pil.alpha_composite(pantul)
 
+        if self.vfx_on:
+            vfx.semburan(pil, self.cam, hero_x, index, self.fps, brake=rem,
+                         kecepatan=float(self.travel[index]))
+
         frame = self._motion_blur(pil)
         self._bloom(frame)
+        if self.vfx_on:
+            frame = vfx.kilau(frame, self.cam, t, self.dur, biji=index)
         frame = postfx.grade(frame, kontras=1.18, saturasi=1.18, angkat=1.5)
 
         # Teks di layar digambar setelah grade supaya tetap tajam.

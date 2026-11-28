@@ -50,6 +50,13 @@ def main(video: str, dur: float) -> int:
     f1, f2 = frame(video, 10.0), frame(video, 10.1)
     hasil["gerak_antar_frame"] = round(float(np.abs(f1 - f2).mean()), 2)
 
+    # Penutup raksasa: mobil yang sudah tersalip sempat digambar 3-4 m di depan
+    # kamera dan menutupi sepertiga frame dengan panel abu terang. Deteksinya
+    # sederhana dan tidak bisa lolos diam-diam: luas piksel sangat terang.
+    terang = [float((frame(video, at, 240, 135) > 200).mean())
+              for at in (2.0, 6.0, 10.0, 14.0, 18.0, 22.0, 26.0)]
+    hasil["terang_maks_persen"] = round(100 * max(terang), 2)
+
     hasil["overtake"] = len(events(dur))
     hasil["hero_sendirian"] = len(traffic_at(SOLO_FROM * dur + 1.0, dur, 1920)) == 0
 
@@ -68,6 +75,8 @@ def main(video: str, dur: float) -> int:
         gagal.append("overtake < 3")
     if not hasil["hero_sendirian"]:
         gagal.append("masih ada traffic setelah 23 dtk")
+    if hasil["terang_maks_persen"] > 6.0:
+        gagal.append(f"ada bidang terang raksasa ({hasil['terang_maks_persen']}% frame)")
     hasil["lulus"] = not gagal
     hasil["gagal"] = gagal
 

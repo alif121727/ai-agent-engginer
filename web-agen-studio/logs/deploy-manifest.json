@@ -1,7 +1,7 @@
 {
   "folder": "dist",
   "jumlah": 11,
-  "total_bytes": 48878817,
+  "total_bytes": 53269530,
   "berkas": [
     {
       "path": "detik-10.jpg",
@@ -20,8 +20,8 @@
     },
     {
       "path": "hero-narasi.mp4",
-      "bytes": 24264661,
-      "sha1": "d8f5f57954e32ea2"
+      "bytes": 26458973,
+      "sha1": "c6d18de1ab2b56b0"
     },
     {
       "path": "hero-sendirian.jpg",
@@ -30,8 +30,8 @@
     },
     {
       "path": "hero.mp4",
-      "bytes": 24262632,
-      "sha1": "74fdbdfc278a5e59"
+      "bytes": 26459003,
+      "sha1": "f5efe70775603395"
     },
     {
       "path": "index.html",
@@ -50,8 +50,8 @@
     },
     {
       "path": "report-video.json",
-      "bytes": 317,
-      "sha1": "29d7ef6b32e6375e"
+      "bytes": 347,
+      "sha1": "683cacfa702a1572"
     },
     {
       "path": "tagline.json",

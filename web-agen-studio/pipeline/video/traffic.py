@@ -28,7 +28,11 @@ MIN_GAP = 6.0               # jarak bersih minimum antar mobil selajur
 CLEAR_BACK = 14.0           # lajur tujuan harus kosong sejauh ini di belakang
 CLEAR_FRONT = 34.0          # ... dan sejauh ini di depan
 MERGE_TIME = 0.9            # detik untuk berpindah lajur
-Z_FAR, Z_NEAR = 240.0, -16.0
+Z_FAR = 240.0
+# Mobil yang sudah lewat lebih dari ini dibuang dari simulasi. Batasnya
+# bukan belaka soal performa: kamera ada 10,5 m di belakang hero, jadi mobil
+# di z = -7 tampil setinggi layar penuh dan menutupi seluruh gambar.
+Z_BELAKANG = -3.0
 
 V_HERO = 20.0               # m/detik (72 km/jam)
 V_HERO_SOLO = 26.0
@@ -142,7 +146,7 @@ def simulate(dur: float, fps: int) -> list:
                     pulang = False
         else:
             hero_lane = target_lane
-            if overtaking is not None and overtaking.z < -9.0:
+            if overtaking is not None and overtaking.z <= Z_BELAKANG:
                 overtaking = None
             # 1) kembali ke lajur semula kalau sudah lewat
             if target_lane != HERO_LANE and (solo or overtaking is None) \
@@ -187,7 +191,7 @@ def simulate(dur: float, fps: int) -> list:
             if sebelum > 0 >= c.z:
                 lewat.append((round(t, 2), c.lane))
         travel += v * dt
-        cars = [c for c in cars if Z_NEAR < c.z < Z_FAR]
+        cars = [c for c in cars if Z_BELAKANG < c.z < Z_FAR]
         if t >= solo_t + 0.5:
             cars = []
 

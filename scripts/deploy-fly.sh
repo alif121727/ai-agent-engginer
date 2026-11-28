@@ -8,20 +8,41 @@
 # ada build di sisi Fly yang bisa menggantung.
 set -uo pipefail
 
-APP="${1:-${FLY_APP:-studio-ai-otomotif}}"
+APP="${1:-${FLY_APP:-ai-agent-engginer-api}}"
 REGION="${FLY_REGION:-sin}"
 VOLUME="${FLY_VOLUME:-studio_data}"
 IMAGE="${FLY_IMAGE:-ghcr.io/alif121727/ai-agent-engginer:latest}"
 SITE="${STUDIO_SITE:-https://alif121727.github.io}"
 
-FLY="$(command -v flyctl || command -v fly || true)"
+# FLY_BIN menang; kalau tidak, cari di PATH lalu di tempat biner proyek ini
+# biasanya disimpan (sandbox/WSL sering tidak memasang flyctl ke PATH).
+FLY="${FLY_BIN:-}"
+if [ -z "$FLY" ]; then
+  FLY="$(command -v flyctl || command -v fly || true)"
+fi
+if [ -z "$FLY" ]; then
+  for kandidat in \
+    "$(dirname "${BASH_SOURCE[0]}")/../web-agen-studio/tools/bin/flyctl" \
+    "/workspace/project/web-agen-studio/tools/bin/flyctl" \
+    "/workspace/tools/bin/flyctl" \
+    "$HOME/.fly/bin/flyctl"; do
+    [ -x "$kandidat" ] && FLY="$kandidat" && break
+  done
+fi
 if [ -z "$FLY" ]; then
   echo "flyctl tidak ditemukan. Pasang dulu: https://fly.io/docs/flyctl/install/" >&2
+  echo "atau tunjuk langsung: FLY_BIN=/path/ke/flyctl ./scripts/deploy-fly.sh" >&2
   exit 1
 fi
+# `fly auth login` sudah menyimpan sesi di ~/.fly/config.yml, jadi token tidak
+# wajib. Tanpa token DAN tanpa sesi, deploy pasti gagal — baru hentikan di sini.
 if [ -z "${FLY_API_TOKEN:-}" ]; then
-  echo "FLY_API_TOKEN belum diisi. Buat di https://fly.io/user/personal_access_tokens" >&2
-  exit 1
+  if ! SESI="$("$FLY" auth whoami 2>/dev/null)" || [ -z "$SESI" ]; then
+    echo "Belum login ke Fly. Jalankan: fly auth login" >&2
+    echo "(atau set FLY_API_TOKEN untuk CI)" >&2
+    exit 1
+  fi
+  echo "login sebagai: $SESI"
 fi
 
 say() { printf '\n== %s\n' "$*"; }

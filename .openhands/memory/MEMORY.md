@@ -510,3 +510,19 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   dengan env fly.toml → health 200 `{ok,ffmpeg:true,version:<sha>}` dan UI
   "Agent Studio AI — Studio Video Otomotif". Docker di sandbox perlu
   `sudo -n docker` (socket root-only).
+
+## Topologi deploy (2026-11-28, final)
+- `ai-agent-engginer-api.fly.dev` = API Node + worker (image GHCR, mesin
+  shared-cpu-2x 2GB, volume `studio_data` 10GB di sin, region sin).
+- `ai-agent-engginer.fly.dev` = galeri demo Python (MODE DEMO), JANGAN ditimpa.
+- `fly.toml` akar kini `app = "ai-agent-engginer-api"`; `studio/src/links.ts`
+  `LINKS.studio` juga menunjuk ke app -api (kalau salah, UI bicara ke galeri
+  dan semua /api/* jadi 404).
+- `scripts/deploy-fly.sh` menerima sesi `fly auth login` (token tidak wajib),
+  mencari flyctl di `web-agen-studio/tools/bin`, dan default app =
+  `ai-agent-engginer-api`.
+- `scripts/verify-fly.sh` sadar-ancestor: image dari commit N sah walau HEAD
+  sudah maju beberapa commit dokumentasi (yang dicek: apakah `src/ studio/
+  public/ assets/ Dockerfile package*.json` berubah sejak image).
+- `STUDIO_URL` variabel repo tidak bisa dibuat dengan GITHUB_TOKEN worker (403);
+  alamat backend dibekukan lewat `LINKS.studio` saat `npm run build:studio`.

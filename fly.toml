@@ -1,11 +1,13 @@
 # Fly.io: satu mesin, satu volume untuk SQLite + hasil render.
 # Ganti `app` kalau namanya sudah dipakai (nama app unik global), lalu:
-#   fly apps create <app>
+#   fly apps create ai-agent-engginer-api
 #   fly volumes create studio_data --size 10 --region sin
 #   fly secrets set SESSION_SECRET=$(openssl rand -hex 32)
 #   fly secrets set APP_URL=https://<app>.fly.dev
 #   fly deploy --ha=false
-app = "ai-agent-engginer"
+# API backend. Galeri demo Python memakai app lain (`ai-agent-engginer`),
+# supaya keduanya bisa hidup berdampingan tanpa saling menimpa.
+app = "ai-agent-engginer-api"
 primary_region = "sin"
 
 # Deploy menunggu ffmpeg yang sedang jalan selesai dulu, bukan memutusnya di

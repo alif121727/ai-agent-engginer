@@ -14,7 +14,7 @@
 # app yang sama.
 set -uo pipefail
 
-APP="${1:-${FLY_APP:-ai-agent-engginer}}"
+APP="${1:-${FLY_APP:-ai-agent-engginer-api}}"
 # VERIFY_BASE dipakai untuk menguji skrip ini terhadap container lokal.
 BASE="${VERIFY_BASE:-https://$APP.fly.dev}"
 CEK_SHA=1
@@ -52,8 +52,21 @@ if [ "$CEK_SHA" = "1" ]; then
     note "LEWATI" "image tidak membawa GIT_SHA (versi '${versi:-kosong}')"
   elif [ "${head_sha:0:${#versi}}" = "$versi" ] || [ "${versi:0:7}" = "${head_sha:0:7}" ]; then
     note "OK" "versi: $versi = HEAD"
+  elif git merge-base --is-ancestor "$versi" "$head_sha" 2>/dev/null; then
+    # Image dibangun saat HEAD masih di commit itu. Commit setelahnya sering
+    # hanya dokumentasi/skrip/memori, jadi yang menentukan: apakah ada berkas
+    # yang ikut ke dalam image yang berubah?
+    runtime=$(git diff --name-only "$versi..$head_sha" 2>/dev/null \
+      | grep -E '^(src/|studio/|public/|assets/|Dockerfile|package(-lock)?\.json|tsconfig\.json|scripts/build-studio\.ts)' | head -5)
+    if [ -z "$runtime" ]; then
+      note "OK" "versi: ${versi:0:7} (nenek moyang HEAD; selisih hanya non-runtime)"
+    else
+      note "GAGAL" "versi live ${versi:0:7} tertinggal; berkas runtime berubah: $(echo $runtime | tr '\n' ' ')"
+      echo "         bangun ulang image (workflow image.yml) lalu deploy lagi."
+      gagal=1
+    fi
   else
-    note "GAGAL" "versi live $versi ≠ HEAD ${head_sha:0:7} — traffic masih ke image lama"
+    note "GAGAL" "versi live $versi tidak dikenal di repo lokal (HEAD ${head_sha:0:7})"
     gagal=1
   fi
 fi

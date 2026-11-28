@@ -107,7 +107,14 @@ lokal yang dipakai. `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL` untuk naskah LLM
 
 ## Fly.io — langkah yang benar
 
-App yang dipakai: **`ai-agent-engginer`** (lihat `fly.toml` di akar repo).
+App yang dipakai: **`ai-agent-engginer-api`** (lihat `fly.toml` di akar repo).
+
+Dua app, dua peran — jangan ditukar:
+
+| App | Isi | URL |
+| --- | --- | --- |
+| `ai-agent-engginer-api` | API Node + worker render (image `ghcr.io/...`) | https://ai-agent-engginer-api.fly.dev |
+| `ai-agent-engginer` | galeri demo Python (statis, MODE DEMO) | https://ai-agent-engginer.fly.dev |
 Satu perintah sudah cukup; skripnya idempoten (app, volume, secret tidak
 dibuat ulang) dan **memverifikasi dirinya sendiri** setelah deploy.
 
@@ -141,12 +148,12 @@ Kode keluar `3` berarti URL itu **menyajikan aplikasi lain** (lihat bagian
 ### Kalau tidak memakai skrip
 
 ```bash
-fly apps create ai-agent-engginer          # sekali saja; tolak "taken" = sudah ada
+fly apps create ai-agent-engginer-api      # sekali saja; tolak "taken" = sudah ada
 fly volumes create studio_data --size 10 --region sin   # HARUS region sin
 fly secrets set SESSION_SECRET=$(openssl rand -hex 32)
-fly secrets set APP_URL=https://ai-agent-engginer.fly.dev
+fly secrets set APP_URL=https://ai-agent-engginer-api.fly.dev
 fly deploy --ha=false
-curl -s https://ai-agent-engginer.fly.dev/api/health
+curl -s https://ai-agent-engginer-api.fly.dev/api/health
 ```
 
 `fly.toml` yang dipakai:

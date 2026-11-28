@@ -16,5 +16,5 @@ gtts            ADA
 faster_whisper  ADA
 piper           ADA
 
-disk /workspace  26 GB total, 24 GB bebas
+disk /workspace  26 GB total, 18 GB bebas
 RAM              16.4 GB

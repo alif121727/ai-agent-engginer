@@ -92,8 +92,8 @@ def periksa(hasil: dict, mobil: dict) -> list:
 def _ambil_json(teks: str) -> str:
     """Ambil objek JSON pertama yang kurung kurawalnya seimbang.
 
-    Model kecil kadang menulis dua objek berurutan; regex `\{.*\}` akan
-    menangkap keduanya lalu gagal di json.loads.
+    Model kecil kadang menulis dua objek berurutan; regex kurung-kurawal
+    rakus akan menangkap keduanya lalu gagal di json.loads.
     """
     mulai = teks.find("{")
     if mulai < 0:

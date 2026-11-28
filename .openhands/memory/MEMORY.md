@@ -498,5 +498,15 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   fotoreal.
 - Render hero deterministik (byte identik); `--no-audio` menghasilkan berkas
   berbeda — jangan dipakai untuk meta `hero.mp4`.
-- Fly: health `ai-agent-engginer.fly.dev` 404 & `studio-ai-otomotif.fly.dev`
-  tak menjawab; `FLY_API_TOKEN` tidak tersedia → redeploy menunggu token.
+- **Fly 404 di `/api/health` bukan app mati.** `ai-agent-engginer.fly.dev/`
+  menjawab 200 tetapi menyajikan galeri demo **Python** (`web-agen-studio`),
+  karena `web-agen-studio/fly.toml` dulu memakai nama app yang SAMA dengan
+  `fly.toml` akar. App galeri kini `ai-agent-engginer-render`. Jangan samakan
+  nama app lagi; cek dengan `scripts/verify-fly.sh` (exit 3 = aplikasi lain).
+- `/api/health` membawa `version` (ARG `GIT_SHA` dari image.yml) + `startedAt`.
+  `scripts/verify-fly.sh` = health ok + version==HEAD + `/` halaman studio.
+  `scripts/deploy-fly.sh` memanggilnya; jangan klaim deploy sukses tanpa itu.
+- Bukti artefak: image `ghcr.io/alif121727/ai-agent-engginer:<sha>` dijalankan
+  dengan env fly.toml → health 200 `{ok,ffmpeg:true,version:<sha>}` dan UI
+  "Agent Studio AI — Studio Video Otomotif". Docker di sandbox perlu
+  `sudo -n docker` (socket root-only).

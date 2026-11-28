@@ -100,8 +100,12 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=12000)
     args = ap.parse_args()
     os.makedirs(args.dir, exist_ok=True)
-    os.chdir(args.dir)
-    server = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
+    # Jangan os.chdir ke folder yang disajikan: build_site menghapus lalu
+    # membuat ulang dist/, dan proses yang cwd-nya ikut terhapus mati dengan
+    # FileNotFoundError saat menangani permintaan berikutnya.
+    from functools import partial
+    handler = partial(Handler, directory=os.path.abspath(args.dir))
+    server = ThreadingHTTPServer(("0.0.0.0", args.port), handler)
     print(f"[ui] menyajikan {args.dir} di :{args.port} (API: /api/status, /api/jobs)", flush=True)
     server.serve_forever()
 

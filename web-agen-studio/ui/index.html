@@ -66,13 +66,13 @@ jalan mengecil ke horizon, bangunan dan mobil lain punya kedalaman. Bukan slides
   <h2>Gerbang video (dibaca dari file, bukan dari niat kode)</h2>
   <table>
     <tr><th>Pemeriksaan</th><th>Hasil</th><th>Status</th></tr>
-    <tr><td>Durasi</td><td class="v">30,0 detik</td><td class="ok">lulus</td></tr>
-    <tr><td>Codec / resolusi</td><td class="v">h264 / 1920&times;1080</td><td class="ok">lulus</td></tr>
+    <tr><td>Durasi</td><td class="v" data-gerbang="durasi">30,0 detik</td><td class="ok">lulus</td></tr>
+    <tr><td>Codec / resolusi</td><td class="v" data-gerbang="codec">h264 / 1920&times;1080</td><td class="ok">lulus</td></tr>
     <tr><td>Audio</td><td class="v">ada (mesin 5 gigi, ban, angin, kota)</td><td class="ok">lulus</td></tr>
-    <tr><td>Gerak antar frame 10,0 vs 10,1 dtk</td><td class="v">13,85</td><td class="ok">lulus</td></tr>
-    <tr><td>Menyalip</td><td class="v">4 kali</td><td class="ok">lulus</td></tr>
-    <tr><td>Hero sendirian setelah detik 23</td><td class="v">ya</td><td class="ok">lulus</td></tr>
-    <tr><td>Fade akhir</td><td class="v">kecerahan 7,8 / 255</td><td class="ok">lulus</td></tr>
+    <tr><td>Gerak antar frame 10,0 vs 10,1 dtk</td><td class="v" data-gerbang="gerak">15,72</td><td class="ok">lulus</td></tr>
+    <tr><td>Menyalip</td><td class="v" data-gerbang="overtake">3 kali</td><td class="ok">lulus</td></tr>
+    <tr><td>Hero sendirian setelah detik 23</td><td class="v" data-gerbang="sendiri">ya</td><td class="ok">lulus</td></tr>
+    <tr><td>Fade akhir</td><td class="v" data-gerbang="fade">kecerahan 7,9 / 255</td><td class="ok">lulus</td></tr>
   </table>
 </div>
 
@@ -105,5 +105,22 @@ jalan mengecil ke horizon, bangunan dan mobil lain punya kedalaman. Bukan slides
   </p>
 </div>
 </div>
+<script>
+// Angka gerbang di atas hanya cadangan; kalau report-video.json bisa dibaca,
+// nilai yang tampil diambil dari laporan terakhir (bukan dari niat kode).
+fetch("report-video.json").then(function (r) { return r.json(); }).then(function (d) {
+  var el = function (k) { return document.querySelector('[data-gerbang="' + k + '"]'); };
+  var n = function (v) { return String(v).replace(".", ","); };
+  var isi = {
+    durasi: Number(d.durasi).toFixed(1).replace(".", ",") + " detik",
+    codec: d.codec + " / " + String(d.resolusi).replace("x", "\u00d7"),
+    gerak: n(d.gerak_antar_frame),
+    overtake: d.overtake + " kali",
+    sendiri: d.hero_sendirian ? "ya" : "tidak",
+    fade: "kecerahan " + n(d.brightness_akhir) + " / 255"
+  };
+  Object.keys(isi).forEach(function (k) { if (el(k)) { el(k).textContent = isi[k]; } });
+}).catch(function () { /* buka lewat file:// tanpa server: pakai angka cadangan */ });
+</script>
 </body>
 </html>

@@ -72,7 +72,7 @@
         {
           "uji": "halaman < 200 KB",
           "lulus": true,
-          "bukti": "5 KB"
+          "bukti": "6 KB"
         },
         {
           "uji": "tanpa skrip pihak ketiga",

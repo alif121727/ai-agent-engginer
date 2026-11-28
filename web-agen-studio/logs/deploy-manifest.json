@@ -1,7 +1,7 @@
 {
   "folder": "dist",
   "jumlah": 11,
-  "total_bytes": 48877759,
+  "total_bytes": 48878817,
   "berkas": [
     {
       "path": "detik-10.jpg",
@@ -35,18 +35,18 @@
     },
     {
       "path": "index.html",
-      "bytes": 5498,
-      "sha1": "648101ac8ccf788e"
+      "bytes": 6556,
+      "sha1": "9f3392ba24edc6ee"
     },
     {
       "path": "kantor-4-ruang.html",
       "bytes": 18007,
-      "sha1": "9904d1e2b8d1251a"
+      "sha1": "eb37c093ec49a7fb"
     },
     {
       "path": "kantor.html",
       "bytes": 18007,
-      "sha1": "9904d1e2b8d1251a"
+      "sha1": "eb37c093ec49a7fb"
     },
     {
       "path": "report-video.json",

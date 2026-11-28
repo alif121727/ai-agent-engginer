@@ -9,7 +9,7 @@
 | T05 | Approval gate video/deploy | lulus | kirim ditahan sampai waitOk+approved; tombol persetujuan terkunci sebelum gerbang lulus |
 | T06 | Log >= 4 baris + export | lulus | panel log menyimpan 5 baris terakhir, tombol unduh menulis Blob; 1 panggilan log() di kode |
 | T07 | Planner: rencana.md+json valid | lulus | rencana.json 5 scene, rencana.md ada |
-| T08 | Builder: dist/ bisa dibuka | lulus | dist 47732 KB, rujukan hilang: tidak ada |
+| T08 | Builder: dist/ bisa dibuka | lulus | dist 47733 KB, rujukan hilang: tidak ada |
 | T09 | QA skor 0-100 per kategori | lulus | dist/index.html 100/100; dist/kantor-4-ruang.html 100/100 |
 | T10 | Deploy dry-run tanpa bocor secret | lulus | [deploy] rahasia ditemukan: 0 | [deploy] manifest: logs/deploy-manifest.json (belum ada yang diunggah) |
 | T11 | Voice: 5 frasa lulus WER <= 10% | lulus | 5/5 frasa lulus; rincian logs/voice-check.md |

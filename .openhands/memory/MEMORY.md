@@ -466,3 +466,12 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   harus sama.
 - Render 30 dtk @1080p = **555–602 dtk**; narasi gTTS ~2,5 menit. `run_all`
   sekarang 12 tahap (tambah `uji VFX`).
+
+## Uji Node (npm test) — jebakan waktu
+- `requeueStaleRunning(0)` memakai `updated_at < now`; kalau klaim dan pemulihan
+  jatuh di milidetik yang sama, job "tidak basi" → CI gagal acak (hijau di
+  cff4cbb, gagal di 02af330). Sekarang `<=` + parameter `sekarang` agar uji tepi
+  deterministik. Pola umum: **jangan uji perbandingan waktu tanpa mematok jam.**
+- `npm test` = `node --experimental-strip-types tests/run.ts`, 189 pemeriksaan.
+  Untuk membuktikan uji baru menggigit: kembalikan kode lama sementara, jalankan,
+  pastikan gagal, lalu pulihkan.

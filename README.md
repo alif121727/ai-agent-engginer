@@ -94,6 +94,18 @@ memuat `video_provider`, `renderer`, `photoreal` (selalu `false` untuk jalur
 ffmpeg foto/mesh datar). Saldo LLM diperiksa dulu (cache 10 menit); saldo 0
 tidak lagi menghabiskan satu putaran panggilan 402.
 
+Arti `renderer` dan `fallback_reason` di `render-result.json` (lihat
+`src/render/provenance.ts`), supaya arsip bebas tidak terbaca sebagai render AI:
+
+| renderer | artinya | fallback_reason |
+| --- | --- | --- |
+| `penyedia_ai+ffmpeg` | ada klip/gambar dari penyedia AI berbayar (Runway, Kling, Seedance, image-gen) | `null` |
+| `stok_arsip+ffmpeg` | hanya arsip/stok bebas (Wikimedia, Pexels, Pixabay, katalog) | `stock_footage_not_photoreal` |
+| `ffmpeg_foto_diam` | semua aset digambar lokal (prosedural/katalog), tanpa unduhan | `missing_paid_video_key` |
+
+`photoreal` tetap `false` di ketiga baris: jalur ini selalu menggabungkan media
+dengan ffmpeg, jadi tidak pernah layak disebut fotoreal.
+
 ## Alamat permanen
 
 Tautan sandbox (`work-*.prod-runtime.all-hands.dev`) mati saat sesi berakhir.

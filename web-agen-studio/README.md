@@ -25,7 +25,9 @@ python3 pipeline/video/render.py --model toyota-gr-supra --dur 8 \
 data/mobil.json              daftar model + warna + ukuran
 pipeline/video/scenes.py     scene 3D: kamera kejar, jalan mengecil ke horizon, kotak 3D
 pipeline/video/traffic.py    jadwal menyalip dalam meter (4 kali) + hero sendirian setelah detik 23
-pipeline/video/mesh.py       mesh mobil low-poly (bodi, kaca miring, pilar, roda)
+pipeline/video/mesh.py       mesh mobil low-poly (bodi melengkung, kaca, pilar, roda)
+pipeline/video/caption.py    teks di layar (dibaca dari data/tagline.json)
+data/tagline.json            lima kalimat per segmen + tagline penutup
 ui/kantor-4-ruang.html       tampilan 4 ruang (naskah, render, periksa, kirim)
 ui/index.html                halaman hasil: video, gerbang, bukti frame
 scripts/serve_ui.py          server statis + /api/status + /api/jobs (angka dari file)

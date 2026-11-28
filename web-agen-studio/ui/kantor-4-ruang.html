@@ -126,8 +126,8 @@ var paused=false,santai=true,cycle=0,approved=false,waitOk=false,T=0,prog=0,ok=0
 
 // Cadangan kalau API belum menjawab; angka ini dari render terakhir.
 var CADANGAN=[["durasi tepat 30 dtk","30,0",100],["codec & resolusi","h264 1080p",100],
-          ["kamera bergerak","13,16",100],["menyalip 4 kali","4",100],
-          ["hero sendirian > 23 dtk","ya",100],["audio + fade akhir","8,7/255",100]];
+          ["kamera bergerak","13,85",100],["menyalip 4 kali","4",100],
+          ["hero sendirian > 23 dtk","ya",100],["audio + fade akhir","7,8/255",100]];
 var DATA={ok:false};
 
 function desimal(n){
@@ -257,7 +257,7 @@ async function render(){
     await wait(45);
   }
   prog=1;act[1]=false;
-  st.innerHTML=sapa("Perender · video.mp4 siap (30 dtk, h264, audio)")+"<div style='color:var(--dim);font-size:12px;margin-top:4px'>"+(DATA.ok&&DATA.video?desimal(DATA.video.byte/1048576)+" MB":"21,3 MB")+" · 900 frame · siap diperiksa</div>";
+  st.innerHTML=sapa("Perender · video.mp4 siap (30 dtk, h264, audio)")+"<div style='color:var(--dim);font-size:12px;margin-top:4px'>"+(DATA.ok&&DATA.video?desimal(DATA.video.byte/1048576)+" MB":"23,8 MB")+" · 900 frame · siap diperiksa</div>";
   log("render","out/video/hero.mp4 selesai");
 }
 

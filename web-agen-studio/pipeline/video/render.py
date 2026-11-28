@@ -27,46 +27,129 @@ def ffmpeg_bin() -> str:
     return lokal if os.path.exists(lokal) else "ffmpeg"
 
 
+def _box(x: np.ndarray, k: int) -> np.ndarray:
+    """Lowpass kotak (moving average) lewat cumsum: cepat untuk 1,4 juta sampel."""
+    if k <= 1:
+        return x
+    c = np.cumsum(np.concatenate([np.zeros(1, dtype=x.dtype), x]))
+    y = (c[k:] - c[:-k]) / k
+    pad_a = np.full(k // 2, y[0], dtype=x.dtype)
+    pad_b = np.full(len(x) - len(y) - k // 2, y[-1], dtype=x.dtype)
+    return np.concatenate([pad_a, y, pad_b])
+
+
+def _band(x: np.ndarray, rendah: int, tinggi: int) -> np.ndarray:
+    """Bandpass kasar: dua lowpass dikurangkan."""
+    return _box(x, rendah) - _box(x, tinggi)
+
+
 def build_audio(path: str, dur: float, speed_profile: np.ndarray, fps: int) -> None:
-    """Mesin + angin, sinkron dengan kurva kecepatan (bukan trek statis)."""
+    """Sound design mesin + ban + angin + kota + mobil lewat (stereo).
+
+    Semua dibangun dari kurva kecepatan yang sama dengan gambarnya, jadi suara
+    tidak pernah lepas dari gerak: rpm naik-turun mengikuti gigi, desis ban dan
+    angin ikut kecepatan, dan setiap mobil yang disalip punya whoosh sendiri
+    yang bergeser dari kiri ke kanan.
+    """
     sr = 48000
     n = int(dur * sr)
     t = np.arange(n, dtype=np.float32) / sr
-    idx = np.clip((t * fps).astype(int), 0, len(speed_profile) - 1)
-    v = speed_profile[idx].astype(np.float32)
+    rng = np.random.default_rng(11)
 
-    rpm = 900.0 + 5200.0 * v
+    # Kecepatan halus (box 40 ms) supaya tidak ada suara "tangga" per frame.
+    tf = np.arange(len(speed_profile), dtype=np.float32) / fps
+    v = np.interp(t, tf, speed_profile).astype(np.float32)
+    v = np.clip(_box(v, int(0.040 * sr)), 0.0, 1.0)
+
+    # ---- mesin: rpm per gigi, tangga gigi memberi karakter ----
+    gigi = np.array([0.00, 0.30, 0.54, 0.76, 0.92, 1.01], dtype=np.float32)
+    k = np.clip(np.searchsorted(gigi, v, side="right") - 1, 0, len(gigi) - 2)
+    frac = (v - gigi[k]) / (gigi[k + 1] - gigi[k])
+    # Gigi tinggi menurunkan rpm: di gigi 5 mesin tidak berteriak.
+    rpm = (1350.0 + 4650.0 * frac) * (1.0 - 0.10 * k)
     firing = rpm / 60.0 * 3.0
     phase = 2 * np.pi * np.cumsum(firing) / sr
-    sig = (
-        0.55 * np.sin(phase)
-        + 0.22 * np.sin(2 * phase + 0.3)
-        + 0.12 * np.sin(3 * phase + 0.9)
-        + 0.06 * np.sin(0.5 * phase)
-    )
-    rasp = (np.random.default_rng(4).standard_normal(n).astype(np.float32)) * 0.05 * (0.3 + v)
-    tyre = np.random.default_rng(5).standard_normal(n).astype(np.float32) * 0.05 * v
-    # Lowpass sederhana untuk angin/ban.
-    kernel = np.ones(64, dtype=np.float32) / 64.0
-    tyre = np.convolve(tyre, kernel, mode="same")
+    nada = (0.50 * np.sin(phase)
+            + 0.26 * np.sin(2 * phase + 0.4)
+            + 0.13 * np.sin(3 * phase + 1.1)
+            + 0.07 * np.sin(4.5 * phase + 0.2))
+    mesin = np.tanh(nada * 1.7).astype(np.float32) * (0.10 + 0.24 * v)
+    # Getaran bodi: nada rendah yang terasa, bukan terdengar.
+    mesin += (0.030 + 0.045 * v) * np.sin(2 * np.pi * 58.0 * t + 0.7 * np.sin(2 * np.pi * 2.3 * t))
+    # Tarikan udara masuk: derau yang mengikuti bukaan gas.
+    hisap = _band(rng.standard_normal(n).astype(np.float32), 6, 26) * (0.05 + 0.16 * v)
 
-    mix = (sig * (0.5 + 0.5 * v) + rasp + tyre) * 0.35
-    fade = np.ones(n, dtype=np.float32)
+    # ---- ban & angin ----
+    ban_l = _box(rng.standard_normal(n).astype(np.float32), 6) * 0.55 + _box(
+        rng.standard_normal(n).astype(np.float32), 34) * 0.45
+    ban_r = _box(rng.standard_normal(n).astype(np.float32), 7) * 0.55 + _box(
+        rng.standard_normal(n).astype(np.float32), 36) * 0.45
+    ban_l *= 0.115 * v ** 1.3
+    ban_r *= 0.115 * v ** 1.3
+    angin_l = _box(rng.standard_normal(n).astype(np.float32), 220) * 0.22 * v ** 1.9
+    angin_l += _box(rng.standard_normal(n).astype(np.float32), 60) * 0.05 * v ** 2.2
+    angin_r = _box(rng.standard_normal(n).astype(np.float32), 240) * 0.22 * v ** 1.9
+    angin_r += _box(rng.standard_normal(n).astype(np.float32), 66) * 0.05 * v ** 2.2
+
+    # ---- kota: dengung jauh + derau lalu lintas ----
+    kota = (0.004 * np.sin(2 * np.pi * 58.0 * t)
+            + 0.003 * np.sin(2 * np.pi * 87.5 * t + 1.2)
+            + _box(rng.standard_normal(n).astype(np.float32), 900) * 0.014)
+
+    # Haas: kanal kanan tertinggal 9 sampel -> mesin terasa lebar, bukan mono.
+    mesin_r = np.concatenate([np.zeros(9, dtype=np.float32), mesin[:-9]])
+    hisap_r = np.concatenate([np.zeros(5, dtype=np.float32), hisap[:-5]])
+    kiri = mesin * 0.95 + hisap * 0.85 + ban_l + angin_l + kota
+    kanan = mesin_r * 0.95 + hisap_r * 0.85 + ban_r + angin_r + kota
+
+    # ---- mobil lewat: whoosh ber-pan, sinkron jadwal lalu lintas ----
+    from pipeline.video import traffic  # impor lokal: hindari siklus modul
+    lewat = [(tp * dur, lane, 0.55) for tp, lane in traffic.PASSCARS]
+    lewat += [(tp, lane, 0.28) for tp, lane, _rel in traffic.BACKGROUND]
+    for tp, lane, amp in lewat:
+        if not (0.0 < tp < dur):
+            continue
+        panjang = 0.9
+        i0 = int(max(0, (tp - panjang / 2) * sr))
+        i1 = int(min(n, (tp + panjang / 2) * sr))
+        if i1 - i0 < sr // 10:
+            continue
+        seg = rng.standard_normal(i1 - i0).astype(np.float32)
+        seg = _band(seg, 4, 14)
+        u = np.linspace(-1.0, 1.0, i1 - i0, dtype=np.float32)
+        env = np.exp(-(u ** 2) * 3.2) * amp
+        seg *= env
+        # Lane 0 di kiri, lane 2 di kanan (hero di lane 1).
+        pan = {0: 0.30, 1: 0.5, 2: 0.70}.get(int(lane), 0.5)
+        kiri[i0:i1] += seg * float(np.cos(pan * np.pi / 2)) * 1.4
+        kanan[i0:i1] += seg * float(np.sin(pan * np.pi / 2)) * 1.4
+
+    # ---- ruang: tiga pantulan pendek seperti jalan diapit gedung ----
+    for delay, gain in ((0.031, 0.18), (0.047, 0.12), (0.073, 0.08)):
+        d = int(delay * sr)
+        kiri[d:] += kiri[:-d] * gain
+        kanan[d:] += kanan[:-d] * gain
+
+    # ---- master: lembut, seimbang, tanpa klik di ujung ----
+    st = np.stack([kiri, kanan], axis=1)
+    st = np.tanh(st * 1.1) / 1.1
+    rms = float(np.sqrt(np.mean(st ** 2))) or 1e-6
+    st *= 10 ** (-16.0 / 20.0) / rms
+    puncak = float(np.max(np.abs(st))) or 1e-6
+    if puncak > 0.95:
+        st *= 0.95 / puncak
     ramp = int(0.6 * sr)
-    fade[:ramp] = np.linspace(0.0, 1.0, ramp)
-    tail = int(min(2.0, dur / 2) * sr)
-    fade[-tail:] = np.linspace(1.0, 0.0, tail)
-    mix *= fade
+    st[:ramp] *= np.linspace(0.0, 1.0, ramp)[:, None]
+    tail = int(min(1.8, dur / 2) * sr)
+    st[-tail:] *= np.linspace(1.0, 0.0, tail)[:, None]
 
-    pcm = np.clip(mix, -1.0, 1.0)
-    pcm16 = (pcm * 32000).astype(np.int16)
-    stereo = np.repeat(pcm16[:, None], 2, axis=1)
+    pcm16 = (np.clip(st, -1.0, 1.0) * 32000).astype(np.int16)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with wave.open(path, "wb") as w:
         w.setnchannels(2)
         w.setsampwidth(2)
         w.setframerate(sr)
-        w.writeframes(stereo.tobytes())
+        w.writeframes(pcm16.tobytes())
 
 
 def encode_segment(seg_path: str, graph: SceneGraph, start: int, end: int, fps: int, crf: int, preset: str, W: int, H: int) -> None:
@@ -122,7 +205,7 @@ def mix_final(engine: str, narasi: str, mulai: float, out_wav: str) -> None:
 def mux_audio(video: str, audio: str, out: str) -> None:
     res = subprocess.run(
         [ffmpeg_bin(), "-v", "error", "-y", "-i", video, "-i", audio,
-         "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-shortest",
+         "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-shortest",
          "-movflags", "+faststart", out]
     )
     if res.returncode != 0:

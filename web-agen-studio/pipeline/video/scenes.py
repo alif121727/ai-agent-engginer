@@ -9,6 +9,7 @@ import math
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
+from . import caption
 from . import mesh
 from . import postfx
 from .traffic import LANE_W, hero_lane, traffic_at
@@ -70,6 +71,7 @@ class SceneGraph:
         self.W, self.H = width, height
         self.fps, self.dur = fps, dur
         self.rng = np.random.default_rng(17)
+        self.root = root
         self.cam = Camera(width, height)
         # Horizon dulu: langit memakainya sebagai batas gradasi.
         self.horizon = self.cam.horizon()
@@ -84,6 +86,8 @@ class SceneGraph:
         # Profil kecepatan ternormalisasi 0..1 untuk audio mesin.
         self.travel = self._speed_profile()
         self.pool = self._radial((255, 208, 146), (160, 128))
+        self.neon_pool = self._radial((255, 255, 255), (128, 72))
+        self._travel = 0.0
 
     def _speed_profile(self) -> np.ndarray:
         frames = max(1, int(self.dur * self.fps))
@@ -114,46 +118,85 @@ class SceneGraph:
 
     # ---------------- langit ----------------
     def _build_sky(self) -> np.ndarray:
+        """Langit malam berlapis: indigo di atas, ungu di tengah, jingga kota di
+        horizon. Ditambah awan tipis, bintang, dan bulan."""
         W, H = self.W, self.H
+        hz = self.horizon / H
         y = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
-        top = np.array([5, 8, 22], dtype=np.float32)
-        mid = np.array([14, 20, 48], dtype=np.float32)
-        horizon_col = np.array([54, 50, 78], dtype=np.float32)
-        k = np.clip(y / max(0.01, self.horizon / H), 0.0, 1.0)
-        grad = top + (mid - top) * k
-        grad[(y > self.horizon / H)[:, 0]] = horizon_col
+        top = np.array([4, 7, 20], dtype=np.float32)
+        mid = np.array([16, 22, 52], dtype=np.float32)
+        low = np.array([44, 38, 74], dtype=np.float32)
+        k1 = np.clip(y / max(0.01, hz * 0.55), 0.0, 1.0)
+        k2 = np.clip((y - hz * 0.55) / max(0.01, hz * 0.45), 0.0, 1.0)
+        grad = top + (mid - top) * k1
+        grad = grad + (low - mid) * k2
         sky = np.repeat(grad[:, None, :], W, axis=1).copy()
 
-        mx, my, mr = int(W * 0.72), int(H * 0.12), int(H * 0.042)
-        yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+        # Cahaya kota: pita hangat tepat di atas atap-atap.
+        yy = np.arange(H, dtype=np.float32)[:, None]
+        band = np.exp(-(((yy - self.horizon) / (H * 0.055)) ** 2)) * (yy > self.horizon - H * 0.16)
+        sky += band[:, :, None] * np.array([54, 30, 20], dtype=np.float32)
+
+        xx = np.arange(W, dtype=np.float32)[None, :]
+        rng = np.random.default_rng(21)
+        for gx, gw, gi in ((0.18, 0.16, 32.0), (0.46, 0.24, 26.0), (0.78, 0.18, 36.0)):
+            kolom = np.exp(-(((xx - W * gx) / (W * gw)) ** 2))
+            sky += kolom[:, :, None] * band[:, :, None] * np.array([gi, gi * 0.62, gi * 0.34], dtype=np.float32)
+
+        # Awan tipis: beberapa gumpalan gelap bertepi lembut.
+        for _ in range(7):
+            cx = float(rng.uniform(0, W))
+            cy = float(rng.uniform(H * 0.05, max(H * 0.08, self.horizon * 0.75)))
+            rx = float(rng.uniform(W * 0.10, W * 0.26))
+            ry = rx * float(rng.uniform(0.11, 0.20))
+            d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
+            awan = np.clip(1.0 - d, 0.0, 1.0) ** 1.6
+            sky += awan[:, :, None] * np.array([16, 15, 24], dtype=np.float32)
+
+        mx, my, mr = int(W * 0.74), int(H * 0.11), int(H * 0.040)
         d = np.sqrt((xx - mx) ** 2 + (yy - my) ** 2)
-        halo = np.clip(1.0 - d / (mr * 9.0), 0.0, 1.0) ** 3
-        sky += halo[:, :, None] * np.array([60, 66, 92], dtype=np.float32)
+        halo = np.clip(1.0 - d / (mr * 10.0), 0.0, 1.0) ** 3
+        sky += halo[:, :, None] * np.array([72, 74, 104], dtype=np.float32)
         disc = d <= mr
-        sky[disc] = np.array([242, 240, 214], dtype=np.float32)
+        sky[disc] = np.array([246, 243, 226], dtype=np.float32)
         for cx, cy, cr in ((mr * 0.34, -mr * 0.22, mr * 0.2), (-mr * 0.28, mr * 0.3, mr * 0.15)):
             dd = np.sqrt((xx - (mx + cx)) ** 2 + (yy - (my + cy)) ** 2)
-            sky[(dd <= cr) & disc] = np.array([224, 222, 198], dtype=np.float32)
+            sky[(dd <= cr) & disc] = np.array([226, 222, 202], dtype=np.float32)
 
-        rng = np.random.default_rng(4)
-        self.stars = [(int(rng.integers(0, W)), int(rng.integers(0, max(2, int(self.horizon * 0.9)))),
-                       float(rng.random() * 6.28), float(rng.uniform(0.4, 1.0))) for _ in range(220)]
+        self.stars = [(int(rng.integers(0, W)), int(rng.integers(0, max(2, int(self.horizon * 0.92)))),
+                       float(rng.random() * 6.28), float(rng.uniform(0.35, 1.0))) for _ in range(260)]
         return sky
 
     # ---------------- bangunan ----------------
     def _plan_buildings(self) -> list:
+        """Rencana bangunan: warna per jenis (beton, bata, kaca) + tanda neon."""
         rng = np.random.default_rng(9)
+        jenis = [
+            (np.array([40, 44, 66], dtype=np.float32), "beton"),
+            (np.array([50, 36, 40], dtype=np.float32), "bata"),
+            (np.array([26, 42, 54], dtype=np.float32), "kaca"),
+            (np.array([34, 40, 46], dtype=np.float32), "beton"),
+        ]
+        neon_palet = [(255, 74, 138), (74, 226, 255), (255, 176, 72), (152, 124, 255)]
         plans = []
         z = 14.0
         while z < 300:
             for side in (-1, 1):
                 w = float(rng.uniform(7, 13))
                 depth = float(rng.uniform(7, 14))
-                h = float(rng.uniform(8, 30)) * (1.0 if rng.random() < 0.8 else 1.45)
+                h = float(rng.uniform(8, 30)) * (1.0 if rng.random() < 0.78 else 1.45)
                 x = side * (10.5 + w / 2 + rng.uniform(0, 6))
-                tint = float(rng.uniform(0.75, 1.0))
+                warna, nama = jenis[int(rng.integers(0, len(jenis)))]
+                tint = float(rng.uniform(0.78, 1.12))
+                neon = None
+                if rng.random() < 0.30 and h > 11:
+                    neon = {"warna": np.array(neon_palet[int(rng.integers(0, 4))], dtype=np.float32),
+                            "y": float(rng.uniform(0.30, 0.72)) * h,
+                            "tebal": float(rng.uniform(0.7, 1.6)),
+                            "sisi": 1.0 if rng.random() < 0.5 else -1.0}
                 plans.append({"x": x, "z": z + float(rng.uniform(-3, 3)), "w": w, "d": depth, "h": h,
-                              "base": np.array([36, 40, 62], dtype=np.float32) * tint})
+                              "base": warna * tint, "jenis": nama, "neon": neon,
+                              "atap": bool(rng.random() < 0.55)})
             z += float(rng.uniform(10, 20))
         return plans
 
@@ -190,6 +233,112 @@ class SceneGraph:
                 continue
             dist = float(np.linalg.norm(center - cam))
             self._poly(draw, corners, _shade(_fog_mix(base, dist), normal), normal)
+
+    # ---------------- detail kota ----------------
+    def _draw_building_extras(self, draw, b: dict, z: float) -> None:
+        """Teras, antena, tandon, dan papan neon — yang membuat kota terasa hidup."""
+        x0, x1 = b["x"] - b["w"] / 2, b["x"] + b["w"] / 2
+        z0, z1 = z - b["d"] / 2, z + b["d"] / 2
+        h = b["h"]
+        # Teras melintang: garis terang tipis, bukan blok penuh.
+        for bagian in (0.62, 0.86):
+            y = h * bagian
+            self._draw_box(draw, x0 - 0.25, x1 + 0.25, y, y + 0.30, z0 - 0.25, z1 + 0.25,
+                           b["base"] * 1.35 + np.array([10, 9, 8], dtype=np.float32))
+        if b["atap"] and z < 120:
+            # Tandon air + antena tipis di atap.
+            tw = min(2.2, b["w"] * 0.22)
+            tx = b["x"] + (b["w"] * 0.22)
+            self._draw_box(draw, tx - tw / 2, tx + tw / 2, h, h + 1.5, z - b["d"] / 4, z + b["d"] / 4,
+                           np.array([58, 54, 52], dtype=np.float32))
+            sx, sy, fwd = self.cam.project(np.array([[b["x"] - b["w"] * 0.25, h, z],
+                                                     [b["x"] - b["w"] * 0.25, h + 3.4, z]],
+                                                    dtype=np.float32))
+            if np.all(fwd > 0.6):
+                draw.line([(sx[0], sy[0]), (sx[1], sy[1])], fill=(64, 66, 80),
+                          width=max(1, int(self.cam.f * 0.06 / fwd[0])))
+
+        neon = b.get("neon")
+        if neon and z < 150:
+            zn = z0 - 0.10
+            papan = np.array([[x0 + 0.5, neon["y"] - 0.35, zn],
+                              [x1 - 0.5, neon["y"] - 0.35, zn],
+                              [x1 - 0.5, neon["y"] + neon["tebal"] + 0.35, zn],
+                              [x0 + 0.5, neon["y"] + neon["tebal"] + 0.35, zn]], dtype=np.float32)
+            self._poly(draw, papan, np.array([12, 13, 18], dtype=np.float32),
+                       np.array([0, 0, -1], dtype=np.float32))
+            # Strip warna digambar sesudah papan, di bidang yang lebih dekat
+            # ke kamera; kalau urutannya dibalik, papan menutup neonnya.
+            sx, sy, fwd = self.cam.project(np.array([[x0 + 0.6, neon["y"], zn - 0.02],
+                                                     [x1 - 0.6, neon["y"] + neon["tebal"], zn - 0.02]],
+                                                    dtype=np.float32))
+            if np.all(fwd > 0.8):
+                warna = tuple(int(c) for c in neon["warna"])
+                draw.polygon([(sx[0], sy[0]), (sx[1], sy[0]), (sx[1], sy[1]), (sx[0], sy[1])],
+                             fill=warna)
+
+    def _draw_neon_spill(self, pil: Image.Image, mobil: list) -> None:
+        """Tanda neon memantul di aspal: bercak warna, bukan cahaya putih."""
+        overlay = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
+        d = ImageDraw.Draw(overlay)
+        for b in self.buildings:
+            neon = b.get("neon")
+            z = 14.0 + ((b["z"] - 14.0 - self._travel) % 286.0)
+            if not neon or z < 6 or z > 120:
+                continue
+            sx, sy, fwd = self.cam.project(np.array([[b["x"] * 0.72, 0.02, z]], dtype=np.float32))
+            if fwd[0] <= 1.2:
+                continue
+            r = float(self.cam.f * 3.4 / fwd[0])
+            if r < 4:
+                continue
+            w, h = int(r * 2.2), max(3, int(r * 0.8))
+            sprite = self.neon_pool.resize((max(3, w), h), Image.BILINEAR)
+            sprite.putalpha(sprite.getchannel("A").point(
+                lambda v, k=math.exp(-z / 90.0): int(v * k * 0.55)))
+            sprite = Image.merge("RGBA", (
+                Image.new("L", sprite.size, int(neon["warna"][0])),
+                Image.new("L", sprite.size, int(neon["warna"][1])),
+                Image.new("L", sprite.size, int(neon["warna"][2])),
+                sprite.getchannel("A")))
+            overlay.alpha_composite(sprite, (int(sx[0] - w / 2), int(sy[0] - h / 2)))
+        pil.alpha_composite(overlay)
+
+    def _draw_guardrail(self, draw, travel: float) -> None:
+        """Pagar pembatas di tepi trotoar: tiang tiap 4 m + palang menyala."""
+        for side in (-1, 1):
+            gx = side * (ROAD_HALF + 0.55)
+            for k in range(0, 40):
+                z = 8.0 + k * 4.0 - (travel % 4.0)
+                if z > 130:
+                    break
+                # Palang yang terlalu dekat kamera berubah jadi dinding raksasa:
+                # lewati saja, mata tidak akan menyadarinya.
+                if z < 6.5:
+                    continue
+                y0, y1 = 0.42, 0.74
+                # Palang: muka menghadap kamera, sedikit memantulkan lampu.
+                self._poly(draw, np.array([[gx, y0, z], [gx, y0, z + 4.0],
+                                           [gx, y1, z + 4.0], [gx, y1, z]], dtype=np.float32),
+                           np.array([96, 98, 96], dtype=np.float32),
+                           np.array([-side, 0, 0], dtype=np.float32))
+                sx, sy, fwd = self.cam.project(np.array([[gx, 0.0, z], [gx, 0.86, z]], dtype=np.float32))
+                if np.all(fwd > 0.8):
+                    draw.line([(sx[0], sy[0]), (sx[1], sy[1])], fill=(74, 76, 86),
+                              width=max(1, int(self.cam.f * 0.10 / fwd[0])))
+
+    def _skyline_reflection(self, pil: Image.Image) -> None:
+        """Lampu kota dipantulkan aspal basah: cermin langit-langit kota."""
+        hz = int(self.horizon)
+        if hz < 40 or hz > self.H - 120:
+            return
+        band = pil.crop((0, max(0, hz - 110), self.W, hz))
+        band = band.transpose(Image.FLIP_TOP_BOTTOM).filter(ImageFilter.GaussianBlur(2.2))
+        tinggi = min(self.H - hz, int(band.height * 0.62))
+        band = band.resize((self.W, tinggi), Image.BILINEAR).convert("RGBA")
+        alfa = np.linspace(46, 0, tinggi, dtype=np.float32)[:, None] * np.ones((1, self.W), dtype=np.float32)
+        band.putalpha(Image.fromarray(alfa.astype(np.uint8), "L"))
+        pil.alpha_composite(band, (0, hz))
 
     # ---------------- jalan ----------------
     def _draw_road(self, frame: np.ndarray, travel: float, hero_x: float) -> None:
@@ -345,14 +494,14 @@ class SceneGraph:
             if tag in (mesh.GLASS, mesh.TRIM):
                 warna, alfa = np.array([18, 22, 34], dtype=np.float32), 26
             elif tag in (mesh.LIGHT, "lampu_redup", "lampu_rem"):
-                warna, alfa = np.array([210, 44, 40], dtype=np.float32), 74
+                warna, alfa = np.array([210, 44, 40], dtype=np.float32), 46
             elif tag == mesh.PLATE:
                 warna, alfa = np.array([170, 170, 165], dtype=np.float32), 40
             else:
-                warna, alfa = base * 0.75, 22
+                warna, alfa = base * 0.75, 13
             # Aspal basah bukan cermin: pantulan dipencet (0,42) dan digeser
             # sedikit, lalu dipudarkan bertingkat supaya terlihat seperti smear.
-            for lipat, sisa in ((0.42, 1.0), (0.30, 0.55), (0.20, 0.28)):
+            for lipat, sisa in ((0.50, 1.0), (0.36, 0.55), (0.24, 0.28)):
                 pts = corners.copy()
                 pts[:, 1] = -pts[:, 1] * lipat
                 pts[:, 2] = pts[:, 2] - 0.35
@@ -423,7 +572,15 @@ class SceneGraph:
                            z - b["d"] / 2, z + b["d"] / 2, b["base"])
             if z < 150 and b["h"] > 8:
                 self._draw_windows(draw, {**b, "z": z})
+            if z < 120:
+                self._draw_building_extras(draw, b, z)
 
+        # Aspal basah memantulkan lampu kota sebelum mobil menutupinya.
+        self._travel = travel
+        self._skyline_reflection(pil)
+        self._draw_neon_spill(pil, [])
+        draw = ImageDraw.Draw(pil)
+        self._draw_guardrail(draw, travel)
 
         self._draw_lamp_pools(pil, travel)
         draw = ImageDraw.Draw(pil)
@@ -464,8 +621,13 @@ class SceneGraph:
 
         frame = self._motion_blur(pil)
         self._bloom(frame)
-        frame[:, :, 0] *= 1.03
-        frame[:, :, 2] *= 1.05
+        frame = postfx.grade(frame, kontras=1.12, saturasi=1.16, angkat=4.0)
+
+        # Teks di layar digambar setelah grade supaya tetap tajam.
+        teks = Image.fromarray(np.clip(frame, 0, 255).astype(np.uint8)).convert("RGBA")
+        caption.draw(teks, t, self.dur, root=self.root)
+        frame = np.asarray(teks.convert("RGB"), dtype=np.float32)
+
         postfx.grain(frame, self.rng, 2.6)
         frame *= self.vignette[:, :, None]
         postfx.fade_to_black(frame, t, self.dur)

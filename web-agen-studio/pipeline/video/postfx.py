@@ -1,4 +1,8 @@
-"""Efek gambar: vignette, grain, fade-to-black. Semua fungsi murni numpy."""
+"""Efek gambar: vignette, grain, fade-to-black, color grade.
+
+Semua fungsi murni numpy. Grade dipisah dari render supaya warna bisa
+disetel tanpa menyentuh geometri.
+"""
 import numpy as np
 
 
@@ -50,4 +54,28 @@ def glow_patch(w: int, h: int, color=(255, 238, 190)) -> np.ndarray:
     out[:, :, 1] = color[1]
     out[:, :, 2] = color[2]
     out[:, :, 3] = inten
+    return out
+
+
+def grade(frame: np.ndarray, kontras: float = 1.12, saturasi: float = 1.14,
+          angkat: float = 4.0) -> np.ndarray:
+    """Warna film malam: bayangan kebiruan, sorotan kehangatan, kontras lembut.
+
+    Mengembalikan gambar baru; tidak mengubah masukan di tempat.
+    """
+    luma = np.clip(frame.mean(axis=2, keepdims=True) / 255.0, 0.0, 1.0)
+    bayang = (1.0 - luma) ** 1.8
+    sorot = luma ** 1.8
+    # Bayangan digeser ke teal, sorotan ke jingga. Ditulis sebagai faktor
+    # pengali supaya arahnya tetap sama di semua tingkat kecerahan.
+    tint = (1.0
+            + (np.array([0.86, 1.00, 1.09], dtype=np.float32) - 1.0) * bayang
+            + (np.array([1.07, 1.00, 0.93], dtype=np.float32) - 1.0) * sorot)
+    out = frame * tint
+
+    l = out.mean(axis=2, keepdims=True)
+    out = l + (out - l) * saturasi
+    x = np.clip(out / 255.0, 0.0, 1.0)
+    x = np.clip(0.5 + (x - 0.5) * kontras, 0.0, 1.0)
+    out = x * 255.0 + angkat * (1.0 - luma)
     return out

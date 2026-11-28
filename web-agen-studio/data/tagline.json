@@ -1,0 +1,14 @@
+{
+  "tagline": "Supra. Kota tidur. Jalan tidak.",
+  "scene": [
+    {"t": "0-6", "teks": "Mesin menyala, kota masih diam"},
+    {"t": "6-12", "teks": "Lampu jalan lewat satu per satu"},
+    {"t": "12-18", "teks": "Salip, kembali ke jalur, gas lagi"},
+    {"t": "18-24", "teks": "Cuma lampu rem yang menemani"},
+    {"t": "24-30", "teks": "Lalu jalan jadi milik sendiri"}
+  ],
+  "_sumber": {
+    "model": "manual",
+    "catatan": "OpenAI tidak bisa dipakai: kunci valid tapi saldo 0 (429 insufficient_quota). Teks ditulis tangan, tanpa angka atau klaim performa."
+  }
+}

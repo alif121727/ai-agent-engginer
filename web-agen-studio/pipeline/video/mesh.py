@@ -99,6 +99,11 @@ def greenhouse_quads(cx: float, z: float) -> list:
         # pilar kiri & kanan
         _poly([(cx - wb, BELT, zb), (cx - wb, BELT, zf), (cx - wt, ROOF, zt1), (cx - wt, ROOF, zt0)], PAINT),
         _poly([(cx + wb, BELT, zb), (cx + wb, BELT, zf), (cx + wt, ROOF, zt1), (cx + wt, ROOF, zt0)], PAINT),
+        # kaca samping: pita gelap di kabin, memecah bidang cat yang lebar
+        _poly([(cx - wb - 0.005, BELT + 0.10, zb + 0.30), (cx - wb - 0.005, BELT + 0.10, zf - 0.30),
+               (cx - wt - 0.005, ROOF - 0.04, zt1), (cx - wt - 0.005, ROOF - 0.04, zt0)], GLASS),
+        _poly([(cx + wb + 0.005, BELT + 0.10, zb + 0.30), (cx + wb + 0.005, BELT + 0.10, zf - 0.30),
+               (cx + wt + 0.005, ROOF - 0.04, zt1), (cx + wt + 0.005, ROOF - 0.04, zt0)], GLASS),
         # dasar kabin: menutup celah antara pilar dan bodi
         _poly([(cx - wb, BELT, zb), (cx + wb, BELT, zb), (cx + wb, BELT, zf), (cx - wb, BELT, zf)], TRIM),
     ]
@@ -129,7 +134,7 @@ def wheel_quads(cx: float, z: float) -> list:
         # Ban menempel di sisi bodi (setengah lebar di ketinggian roda),
         # tidak menonjol keluar seperti papan.
         base = _half_width(0.46, ARCH_Z[0])
-        sx = cx + side * base - 0.10
+        sx = cx + side * base - 0.07
         for wz in (z + ARCH_Z[0] - 0.32, z + ARCH_Z[1] - 0.32):
             quads.append(_poly([(sx, 0.02, wz), (sx + 0.20, 0.02, wz),
                                 (sx + 0.20, 0.64, wz), (sx, 0.64, wz)], TYRE))

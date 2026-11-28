@@ -223,6 +223,20 @@ export async function llmReady(): Promise<{ ready: boolean; reason?: string; bal
   return { ready: true, balanceUsd: b.balanceUsd };
 }
 
+/** Kandidat biner Piper selain PATH: sandbox/WSL sering memasangnya di venv. */
+export function piperCandidates(env: NodeJS.ProcessEnv = process.env): string[] {
+  return [
+    env.PIPER_BIN ?? '',
+    path.join(paths.root, 'tools', 'venv', 'bin', 'piper'),
+    '/workspace/tools/venv/bin/piper',
+    '/opt/piper/bin/piper',
+  ].filter(Boolean);
+}
+
+export function resolvePiperBin(adaFile: (f: string) => boolean, adaDiPath: () => boolean): boolean {
+  return piperCandidates().some(adaFile) || adaDiPath();
+}
+
 export function probeLocalTools(): Pick<Probe, 'ffmpeg' | 'ffprobe' | 'piper' | 'modelTts'> {
   const ada = (nam: string) => {
     const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [nam], { encoding: 'utf8' });
@@ -233,10 +247,15 @@ export function probeLocalTools(): Pick<Probe, 'ffmpeg' | 'ffprobe' | 'piper' | 
     path.join(paths.assets, 'tts', 'id_ID-news_tts-medium.onnx'),
     '/workspace/tools/piper-voices/id_ID-news_tts-medium.onnx',
   ];
+  // Piper di sandbox/WSL sering TIDAK ada di PATH: hanya lewat PIPER_BIN atau
+  // venv terpisah. `which piper` saja memberi laporan palsu "tidak ada" untuk
+  // mesin yang sebenarnya bisa menarasikan, dan dengan REQUIRE_PIPER=1 render
+  // sehat akan diblokir.
+  const piperBin = (f: string) => Boolean(f) && fs.existsSync(f);
   return {
     ffmpeg: ada('ffmpeg'),
     ffprobe: ada('ffprobe'),
-    piper: ada('piper'),
+    piper: resolvePiperBin(piperBin, () => ada('piper')),
     modelTts: kandidat.find((f) => f && fs.existsSync(f)) ?? '',
   };
 }

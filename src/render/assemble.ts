@@ -14,6 +14,7 @@ import { buildNarration } from './narration.ts';
 import { ttsProviderName } from '../tts/provider.ts';
 import { describeProfile } from './engine.ts';
 import { cameraFilterFor } from './camera.ts';
+import { provenanceFrom } from './provenance.ts';
 import { buildOverlayFilters, parseOverlay, describeOverlay } from './overlay.ts';
 import type { CameraMove } from '../core/motion-prompt.ts';
 import { assertPolicyApplied, assertMotionAllowed, loadPolicy, PolicyViolation } from '../core/motion-policy.ts';
@@ -419,16 +420,7 @@ export async function assembleVideo(ctx: AgentContext): Promise<RenderResult> {
    * susunan lokal. Tanpa ini, video hasil foto Wikimedia + Ken Burns mudah
    * disebut "AI fotoreal" oleh siapa pun yang membaca metadatanya.
    */
-  const asalUsul = () => {
-    const penyedia = [...new Set(assets.map((a) => a.provider).filter(Boolean))];
-    const adaPenyedia = penyedia.length > 0;
-    return {
-      video_provider: adaPenyedia ? penyedia.join(',') : 'lokal',
-      fallback_reason: adaPenyedia ? null : 'missing_paid_video_key',
-      photoreal: false as const,
-      renderer: adaPenyedia ? 'penyedia_eksternal+ffmpeg' : 'ffmpeg_foto_diam',
-    };
-  };
+  const asalUsul = () => provenanceFrom(assets.map((a) => a.provider));
 
   const expected = scenes.reduce((sum, s) => sum + s.duration, 0);
   const result: RenderResult = {

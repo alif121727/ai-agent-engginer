@@ -1056,6 +1056,67 @@ await check('preflight: fotoreal wajib tanpa dependensi harus gagal', async () =
   assert(lap.wajibGagal.includes('fotoreal'), `wajibGagal: ${lap.wajibGagal.join(',')}`);
 });
 
+await check('provenance: aset lokal tidak diklaim punya penyedia berbayar', async () => {
+  const { provenanceFrom } = await import('../src/render/provenance.ts');
+  const p = provenanceFrom(['local', 'local']);
+  assert(p.renderer === 'ffmpeg_foto_diam', `renderer: ${p.renderer}`);
+  assert(p.fallback_reason === 'missing_paid_video_key', `fallback: ${p.fallback_reason}`);
+  assert(p.photoreal === false, 'photoreal harus false');
+});
+
+await check('provenance: stok arsip bebas dicatat sebagai arsip, bukan penyedia AI', async () => {
+  const { provenanceFrom } = await import('../src/render/provenance.ts');
+  const p = provenanceFrom(['wikimedia', 'wikimedia']);
+  assert(p.renderer === 'stok_arsip+ffmpeg', `renderer: ${p.renderer}`);
+  assert(p.fallback_reason === 'stock_footage_not_photoreal',
+    'foto arsip harus punya alasan fallback, bukan null');
+  assert(p.penyediaAi.length === 0 && p.arsipBebas.length === 1, JSON.stringify(p));
+  assert(p.photoreal === false, 'stok arsip bukan fotoreal');
+});
+
+await check('provenance: penyedia AI berbayar baru boleh fallback_reason null', async () => {
+  const { provenanceFrom } = await import('../src/render/provenance.ts');
+  const p = provenanceFrom(['runway']);
+  assert(p.renderer === 'penyedia_ai+ffmpeg', `renderer: ${p.renderer}`);
+  assert(p.fallback_reason === null, `fallback: ${p.fallback_reason}`);
+  assert(p.photoreal === false, 'merge ffmpeg tetap tidak boleh mengaku fotoreal');
+});
+
+await check('provenance: campuran arsip + penyedia AI dihitung sebagai AI', async () => {
+  const { provenanceFrom } = await import('../src/render/provenance.ts');
+  const p = provenanceFrom(['wikimedia', 'kling', undefined, '']);
+  assert(p.renderer === 'penyedia_ai+ffmpeg', `renderer: ${p.renderer}`);
+  assert(p.fallback_reason === null, `fallback: ${p.fallback_reason}`);
+  assert(p.video_provider === 'wikimedia,kling', `video_provider: ${p.video_provider}`);
+});
+
+await check('preflight: piper terdeteksi lewat PIPER_BIN walau tidak ada di PATH', async () => {
+  const { probeLocalTools } = await import('../src/core/preflight.ts');
+  const palsu = path.join(os.tmpdir(), `piper-palsu-${Date.now()}`);
+  fs.writeFileSync(palsu, '#!/bin/sh\nexit 0\n');
+  fs.chmodSync(palsu, 0o755);
+  const lama = { bin: process.env.PIPER_BIN, path: process.env.PATH };
+  try {
+    process.env.PIPER_BIN = palsu;
+    process.env.PATH = '/usr/bin:/bin'; // tanpa piper sama sekali
+    const probe = probeLocalTools();
+    assert(probe.piper, 'PIPER_BIN yang ada harus dihitung tersedia, bukan "tidak ada"');
+  } finally {
+    if (lama.bin === undefined) delete process.env.PIPER_BIN; else process.env.PIPER_BIN = lama.bin;
+    if (lama.path === undefined) delete process.env.PATH; else process.env.PATH = lama.path;
+    fs.rmSync(palsu, { force: true });
+  }
+});
+
+await check('preflight: piper dilaporkan tidak ada kalau biner memang hilang', async () => {
+  const { resolvePiperBin } = await import('../src/core/preflight.ts');
+  assert(!resolvePiperBin(() => false, () => false),
+    'tanpa berkas dan tanpa PATH, laporan harus jujur "tidak ada"');
+  assert(resolvePiperBin(() => false, () => true), 'piper di PATH tetap harus terdeteksi');
+  assert(resolvePiperBin((f) => f.endsWith('/piper'), () => false),
+    'kandidat berkas (PIPER_BIN/venv) harus terdeteksi walau tidak di PATH');
+});
+
 await check('preflight: kunci video terbaca dari beberapa nama env', async () => {
   const { videoProvidersFromEnv } = await import('../src/core/preflight.ts');
   assert(videoProvidersFromEnv({} as NodeJS.ProcessEnv).length === 0, 'tanpa kunci harus kosong');

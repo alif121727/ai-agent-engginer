@@ -404,3 +404,22 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
 - Setiap mesin TTS menulis .tmp lalu os.replace; edge-tts menimpa output 0 byte.
 - Docker tersedia via sudo; Dockerfile web wajib COPY out/ dan logs/video-check/.
 - Prefix `.gguf` dan `assets/llm/` harus gitignored (limit GitHub 100 MB).
+
+## Ronde 2 (28-11-2026): lalu lintas, mesh, agen, verifikasi angka
+- **ffprobe tidak ada** di sandbox; ukur loudness dengan
+  `ffmpeg -af volumedetect` lewat `_ffmpeg()` di `pipeline/video/narasi.py`
+  (PATH shell tidak memuat ffmpeg; biner di `/workspace/tools/bin`).
+- **Tabrakan** diuji tanpa render: `tests/check_tabrakan.py` menjalankan 900
+  frame simulasi (~0,1 dtk), laporan `logs/tabrakan-check.json`
+  (`pelanggaran`, `jarak_min_saat_sejalur`). Kendaraan sekarang punya kecepatan
+  sendiri; hero mengerem kalau celah < ambang.
+- **`sidik_sumber()` menyertakan `chunk`**, jadi render dengan `--chunk` lain
+  tidak bisa memakai segmen lama (aman, tapi boros ~9 menit).
+- **`scripts/serve_ui.py` default menyajikan `/tmp/publik`**; itu salinan basi.
+  Selalu `--dir dist`, kalau tidak video lama yang tersaji (aturannya beda
+  ukuran berkas — cek `Content-Length` terhadap `ls -la dist/hero.mp4`).
+- **GitHub Pages hanya berisi UI studio** (SPA dari `netlify-site/`), bukan
+  video; `hero.mp4` di Pages memang 404. Video disajikan server port 12000
+  yang menyajikan `dist/`.
+- Bayangan mobil: elips 1,0×96 + 1,16×32 alpha. Skala 1,5 membuat noda abu-abu
+  besar di samping bodi karena terlihat di luar siluet mobil.

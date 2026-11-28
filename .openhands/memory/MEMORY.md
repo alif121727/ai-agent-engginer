@@ -526,3 +526,25 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   public/ assets/ Dockerfile package*.json` berubah sejak image).
 - `STUDIO_URL` variabel repo tidak bisa dibuat dengan GITHUB_TOKEN worker (403);
   alamat backend dibekukan lewat `LINKS.studio` saat `npm run build:studio`.
+
+## E2E render terbukti (2026-11-28)
+- Jalur UI = HTTP API: `POST /api/setup` → `POST /api/login` (cookie) →
+  `POST /api/jobs {brief:{model,durasi,narasiSuara}}` → poll `GET /api/jobs/:id`
+  → `GET /api/jobs/:id/file/video.mp4` (butuh cookie; tanpa itu 401).
+- Hasil nyata: 30,000 s, 1920x1080, h264+aac, ~28 MB, QA 26 cek lulus, render
+  final ~4-5 menit di 2 vCPU. Diulang di dalam image GHCR (sama dengan Fly).
+- **Narasi hanya dibuat bila brief `narasiSuara: true`** (`inginNarasi` di
+  `src/pipeline/script.ts`). Tanpa flag itu storyboard tetap punya `voiceover`
+  tapi `audio/narration/` tidak ada — bukan bug, jangan dilaporkan sebagai
+  "video senyap". Dengan flag: `audio/narration/narration.wav` + scene-0N.wav,
+  RMS narasi ≈ -21 dB, cek QA `narasi-ada` muncul.
+- Persistensi: restart proses dengan `STUDIO_DATA_DIR` sama → job tetap ada,
+  unduhan sha identik. Itu padanan restart mesin Fly (volume /data).
+- **Metadata lama bohong**: aset `wikimedia` ditulis `renderer:
+  penyedia_eksternal+ffmpeg`, `fallback_reason: null`. Sekarang
+  `src/render/provenance.ts` → `stok_arsip+ffmpeg` +
+  `stock_footage_not_photoreal`; `penyedia_ai+ffmpeg` hanya bila ada penyedia
+  berbayar; `photoreal` selalu false. Tabelnya ada di README.
+- Preflight piper dulu hanya `which piper` → laporan palsu di sandbox;
+  sekarang `resolvePiperBin()` (PIPER_BIN, tools/venv, /opt/piper, PATH).
+

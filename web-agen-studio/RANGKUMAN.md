@@ -11,10 +11,12 @@ Diperbarui 28-11-2026. Semua angka dibaca dari berkas hasil (`logs/`, `out/`).
 
 ## 1. Status
 
-Video 30 detik dirender frame-by-frame (bukan slideshow), suara divalidasi STT
-balik (5/5 frasa WER 0,0), ada **versi bernarasi** yang terbukti terdengar,
-halaman lulus audit 100/100, 20/20 uji terima lulus, dan image Docker-nya sudah
-diuji jalan. Yang belum: 129 fitur otonom, model mobil realistis, dan deploy Fly
+Video 30 detik dirender frame-by-frame (bukan slideshow) dari simulasi lalu
+lintas berkecepatan nyata: **nol tabrakan di 900 frame**, hero menyalip tiga kali
+dan mengerem kalau celah tidak ada. Suara divalidasi STT balik (5/5 frasa WER
+0,0), ada **versi bernarasi** yang terbukti terdengar (korelasi 0,819), halaman
+lulus audit 100/100, 20/20 uji terima lulus, agen `plan/run` lulus 7/7, dan image
+Docker-nya sudah diuji jalan. Yang belum: 126 fitur otonom dan deploy Fly
 sungguhan (butuh token).
 
 ---
@@ -25,13 +27,16 @@ sungguhan (butuh token).
 
 | Berkas | Durasi | Ukuran | RMS audio | Puncak |
 |---|---|---|---|---|
-| `hero.mp4` (mesin saja) | 30,0 dtk | 23.770.427 B | -18,81 dBFS | -5,78 dB |
-| `hero-narasi.mp4` (mesin + narasi) | 30,0 dtk | 23.772.916 B | -17,58 dBFS | -0,53 dB |
+| `hero.mp4` (mesin saja) | 30,0 dtk | 24.262.632 B | -17,3 dB | -3,5 dB |
+| `hero-narasi.mp4` (mesin + narasi) | 30,0 dtk | 24.264.661 B | -16,0 dB | -0,4 dB |
 
-Keduanya 1920x1080 · 30 fps · 900 frame · h264 6,14 Mbps · AAC stereo 48 kHz
-192 kbps. Gerbang gerak: `lulus: true`, `gagal: []`, gerak antar frame 13,85,
-kecerahan akhir 7,8/255, 4 salip, hero sendirian setelah detik 23
-(`logs/video-check/report.json`).
+Keduanya 1920x1080 · 30 fps · 900 frame · h264 · AAC stereo 48 kHz 192 kbps,
+sidik sumber `1b7edde36f` tercatat di `out/video/hero.mp4.meta.json`.
+Gerbang gerak: `lulus: true`, `gagal: []`, gerak antar frame 15,72,
+kecerahan awal 44,4 → akhir 7,9/255 (fade), 3 salip, hero sendirian setelah
+detik 23 (`logs/video-check/report.json`).
+Gerbang tabrakan: 900 frame, 3 manuver lajur, **0 pelanggaran**, jarak minimum
+saat sejalur 12,44 m (`tests/check_tabrakan.py`).
 
 ### Narasi (`logs/narasi-check.json`)
 
@@ -44,8 +49,10 @@ kecerahan akhir 7,8/255, 4 salip, hero sendirian setelah detik 23
 | 5 | Lalu jalan jadi milik sendiri | gtts | 0,0 | 2,52 dtk |
 
 Bukti benar terdengar: korelasi selubung amplitudo video vs `narasi.wav`
-**0,824**; kelima scene naik **+2,5 s/d +3,2 dB** dibanding video tanpa narasi.
-Mesin dikecilkan -12 dB saat narasi berbunyi (ducking), narasi -16 dBFS.
+**0,819**; kelima scene naik **+2,0 s/d +5,3 dB** dibanding video tanpa narasi
+(`logs/narasi-check.json`, `lulus: true`). Mesin dikecilkan -17 dB saat narasi
+berbunyi, narasi -14 dBFS. Setelan -12 dB / -16 dBFS sempat gagal (2 dari 5
+scene hanya naik 0,4 dB) — angka yang sekarang dipakai yang lolos.
 
 ### Suara TTS (T11) — `logs/voice-check.md`
 
@@ -141,17 +148,17 @@ Bug nyata yang ditemukan uji, bukan dari membaca kode:
 
 ---
 
-## 5. Fitur 210: 61 selesai · 20 sebagian · 129 belum
+## 5. Fitur 210: 65 selesai · 19 sebagian · 126 belum
 
 Rincian per baris: **`logs/features.md`** (dibuat `tests/features_report.py`).
 
 | Area | Selesai | Sebagian | Belum |
 |---|---|---|---|
-| Planner | 3 | 1 | 26 |
-| Builder | 4 | 2 | 24 |
+| Planner | 3 | 3 | 24 |
+| Builder | 6 | 1 | 23 |
 | QA | 6 | 0 | 24 |
 | Deploy/Ops | 3 | 1 | 26 |
-| Video | 22 | 5 | 3 |
+| Video | 24 | 3 | 3 |
 | Voice | 17 | 7 | 6 |
 | UI/UX | 6 | 4 | 20 |
 
@@ -164,8 +171,8 @@ ditandai selesai tanpa berkas bukti.
 
 | Hal | Blokir | Bisa jadi kalau |
 |---|---|---|
-| 129 fitur otonom (Planner/Builder/QA/Deploy) | butuh mesin perencanaan & evaluasi, bukan satu putaran | dikerjakan bertahap |
-| Mobil 3D realistis | hanya prosedural low-poly; roda belum berputar | ada aset glTF/Blender |
+| 126 fitur otonom (Planner/Builder/QA/Deploy) | butuh mesin perencanaan & evaluasi, bukan satu putaran | dikerjakan bertahap |
+| Mobil sekelas aset game | mesh prosedural (quad + painter's algorithm) sudah bercabin, bercahaya, roda berputar; belum ada refleksi PBR/tekstur | ada aset glTF/Blender |
 | Deploy Fly sungguhan | tidak ada `FLY_API_TOKEN` di sesi ini | token diberikan (`fly deploy` sudah siap) |
 | Riwayat git 87 MB | `dist/` + model `.onnx` masuk commit `0daeb5e` | izin force push |
 
@@ -183,7 +190,13 @@ python3 tests/acceptance.py --cepat     # tanpa media/model (dipakai CI)
 python3 tests/voice_acceptance.py       # T11/T12 -> logs/voice-check.md
 
 python3 pipeline/video/render.py --model toyota-gr-supra --dur 30 \
-        --out out/video/hero.mp4 --chunk 120
+        --out out/video/hero.mp4 --chunk 160
+python3 tests/check_tabrakan.py         # 900 frame, 0 pelanggaran
+
+# satu brief -> rencana -> render -> gerbang -> situs -> kirim (dry-run)
+python3 pipeline/agent/run.py --brief "video 30 detik toyota gr supra"
+python3 pipeline/agent/run.py --brief "..." --kering        # rencana saja
+python3 pipeline/agent/run.py --brief "..." --dari gerbang  # lanjut dari langkah
 python3 pipeline/video/narasi.py        # -> out/video/hero-narasi.mp4
 python3 tests/check_narasi.py           # -> logs/narasi-check.json
 
@@ -214,10 +227,12 @@ Setelah diuji, empat di antaranya ternyata bisa:
 | "Suara natural tidak bisa, edge-tts 403" | **gTTS jalan** (translate.google.com 200). Sekarang jadi mesin utama; WER 0,0 di 4 dari 5 frasa. |
 | "Teks AI tidak bisa, saldo OpenAI 0" | **LLM lokal jalan**: llama-cpp-python + Qwen2.5-1.5B-Instruct (986 MB), menghasilkan 5 baris + tagline, lolos validasi setelah 3 percobaan. Kualitas tulisannya masih di bawah naskah tangan, jadi tidak dipakai untuk video ini. |
 | "Deploy belum bisa" | **Image Docker dibangun dan diuji**: 643 MB, `/`, `/hero.mp4`, `/hero-narasi.mp4`, `/kantor.html`, `/api/status` semua 200. `fly.toml` siap; tinggal token. |
-| "Narasi berisiko, lebih baik tidak ada" | **Narasi tervalidasi** ditambahkan sebagai berkas terpisah (`hero-narasi.mp4`), dengan bukti korelasi 0,824. |
+| "Narasi berisiko, lebih baik tidak ada" | **Narasi tervalidasi** ditambahkan sebagai berkas terpisah (`hero-narasi.mp4`), dengan bukti korelasi 0,819 dan 5/5 scene lebih keras. |
+| "Lalu lintas realistis tidak bisa tanpa fisika penuh" | **Bisa**: tiap mobil punya kecepatan sendiri, hero mengerem/menyalip hanya kalau celah aman. 900 frame diperiksa, 0 tabrakan, jarak minimum 12,44 m. |
+| "Naskah 7B tidak muat di sandbox" | **Muat**: Qwen2.5-7B-Instruct Q4_K_M (4,68 GB) jalan di CPU dan lolos validasi pada percobaan pertama. |
 
-Yang **tetap** tidak bisa: model mobil realistis (butuh aset), 129 fitur
-otonom, token Fly, dan pembersihan riwayat git (butuh izin).
+Yang **tetap** tidak bisa: mobil sekelas aset game (butuh glTF/tekstur),
+126 fitur otonom, token Fly, dan pembersihan riwayat git (butuh izin).
 
 ---
 
@@ -251,7 +266,7 @@ otonom, token Fly, dan pembersihan riwayat git (butuh izin).
 
 1. Isi `FLY_API_TOKEN` → `fly deploy` (berkas sudah siap, image sudah terbukti).
 2. Tulis ulang riwayat git supaya 87 MB hilang (butuh izin).
-3. Roda berputar + mesh lebih halus (murni kode, tidak terhalang).
+3. Tekstur/vinil + refleksi bodi (butuh aset gambar, bukan kode).
 4. Fitur QA: Lighthouse, link checker, uji 404.
-5. Naskah LLM lokal: naikkan ke Qwen2.5-7B (RAM 15 GB cukup) untuk kualitas
-   tulisan yang layak dipakai, lalu bandingkan dengan naskah tangan.
+5. Bandingkan naskah Qwen2.5-7B dengan naskah tangan, lalu pilih yang dipakai
+   sebagai bawaan `pipeline/agent`.

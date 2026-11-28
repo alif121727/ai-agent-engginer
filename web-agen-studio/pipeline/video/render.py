@@ -5,6 +5,7 @@ Contoh:
     python3 pipeline/video/render.py --model toyota-gr-supra --dur 30 --out out/video/hero.mp4
 """
 import argparse
+import hashlib
 import json
 import os
 import shutil
@@ -104,8 +105,7 @@ def build_audio(path: str, dur: float, speed_profile: np.ndarray, fps: int) -> N
 
     # ---- mobil lewat: whoosh ber-pan, sinkron jadwal lalu lintas ----
     from pipeline.video import traffic  # impor lokal: hindari siklus modul
-    lewat = [(tp * dur, lane, 0.55) for tp, lane in traffic.PASSCARS]
-    lewat += [(tp, lane, 0.28) for tp, lane, _rel in traffic.BACKGROUND]
+    lewat = [(tp, lane, 0.55) for tp, lane in traffic.lewat(dur, fps)]
     for tp, lane, amp in lewat:
         if not (0.0 < tp < dur):
             continue
@@ -150,6 +150,17 @@ def build_audio(path: str, dur: float, speed_profile: np.ndarray, fps: int) -> N
         w.setsampwidth(2)
         w.setframerate(sr)
         w.writeframes(pcm16.tobytes())
+
+
+def sidik_sumber(extra: dict) -> str:
+    """Hash isi modul yang menentukan gambar, bukan stempel waktu file."""
+    h = hashlib.sha1()
+    for berkas in ("pipeline/video/mesh.py", "pipeline/video/scenes.py",
+                   "pipeline/video/traffic.py"):
+        with open(berkas, "rb") as f:
+            h.update(f.read())
+    h.update(json.dumps(extra, sort_keys=True).encode())
+    return h.hexdigest()[:10]
 
 
 def _segmen_utuh(path: str) -> bool:
@@ -260,10 +271,16 @@ def main() -> None:
     parts_dir = args.out + ".parts"
     os.makedirs(parts_dir, exist_ok=True)
 
+    # Sidik sumber: segmen lama tidak boleh dipakai kalau mesh/scene/traffic
+    # berubah — dulu resume diam-diam memakai frame dari kode versi lama.
+    sidik = sidik_sumber({"model": model["id"], "w": W, "h": H, "fps": args.fps,
+                          "dur": args.dur, "chunk": args.chunk})
+    print(f"[video] sidik sumber {sidik}", flush=True)
+
     parts = []
     for ci, start in enumerate(range(0, total, args.chunk)):
         end = min(total, start + args.chunk)
-        seg = os.path.join(parts_dir, f"{ci:04d}.mp4")
+        seg = os.path.join(parts_dir, f"{sidik}-{ci:04d}.mp4")
         parts.append(seg)
         if os.path.exists(seg) and _segmen_utuh(seg):
             print(f"[video] segmen {ci} sudah ada, lanjut (resume)", flush=True)
@@ -298,6 +315,7 @@ def main() -> None:
     meta = {
         "model": model["id"],
         "modelName": model["name"],
+        "sidikSumber": sidik,
         "dur": args.dur,
         "fps": args.fps,
         "aspect": args.aspect,

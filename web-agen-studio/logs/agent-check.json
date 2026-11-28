@@ -1,0 +1,48 @@
+{
+  "lulus": 7,
+  "total": 7,
+  "butir": [
+    {
+      "nama": "batas durasi",
+      "ket": "brief 12 dtk dinaikkan ke 30 + dicatat",
+      "lulus": true,
+      "bukti": "durasi 30.0, catatan: ['durasi 12 dtk dinaikkan ke minimum 30 dtk']"
+    },
+    {
+      "nama": "urutan langkah",
+      "ket": "naskah→render→gerbang→tabrakan→situs→kirim",
+      "lulus": true,
+      "bukti": "naskah > render > gerbang > tabrakan > situs > kirim"
+    },
+    {
+      "nama": "tanpa narasi",
+      "ket": "langkah suara tidak dijadwalkan",
+      "lulus": true,
+      "bukti": "['naskah', 'render', 'gerbang', 'tabrakan', 'situs', 'kirim']"
+    },
+    {
+      "nama": "model brief",
+      "ket": "model & tone dibaca dari kalimat, dan dipakai perintah render",
+      "lulus": true,
+      "bukti": "toyota-gr-supra / sinematik / python3 pipeline/video/render.py --model toyota-gr-supra --dur 30 --out out/video/hero.mp4"
+    },
+    {
+      "nama": "narasi",
+      "ket": "langkah suara dijadwalkan",
+      "lulus": true,
+      "bukti": "naskah > suara > render > gerbang > tabrakan > situs > kirim"
+    },
+    {
+      "nama": "mode kering",
+      "ket": "semua langkah berstatus rencana, tidak dieksekusi",
+      "lulus": true,
+      "bukti": "['rencana', 'rencana', 'rencana', 'rencana', 'rencana', 'rencana']"
+    },
+    {
+      "nama": "lanjut dari langkah",
+      "ket": "langkah sebelum --dari ditandai dilewati",
+      "lulus": true,
+      "bukti": "['naskah', 'render', 'gerbang', 'tabrakan']"
+    }
+  ]
+}

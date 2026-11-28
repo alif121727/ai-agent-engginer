@@ -91,18 +91,21 @@ AREA = {
 # status: nomor fitur (mulai 1) -> (tanda, bukti/alasan)
 STATUS = {
     "Planner": {
+        1: ("~", "brief teks -> rencana di pipeline/agent/plan.py; URL belum"),
+        2: ("~", "durasi/model/tone dibaca dari brief; KPI bisnis belum"),
         8: ("~", "toggle tone ada di UI; naskah belum digenerate ulang per tone"),
         10: ("x", "data/tagline.json (lima kalimat + tagline)"),
         16: ("x", "token warna di :root ui/kantor-4-ruang.html"),
         23: ("x", "data/tagline.json valid; rencana.md menyusul"),
     },
     "Builder": {
-        1: ("~", "pipeline/build/build_site.py membaca data/ lalu menyalin ui/"),
+        1: ("x", "pipeline/agent/plan.py -> langkah berurutan dijalankan run.py"),
         2: ("x", "ui/index.html + ui/kantor-4-ruang.html"),
         11: ("~", "tema gelap; tema terang belum ada"),
         12: ("x", "grid CSS responsif di kantor-4-ruang.html"),
         26: ("x", "build_site.py mencetak jumlah berkas + KB"),
         28: ("x", "build ulang idempoten: folder dist dihapus lalu dibuat"),
+        29: ("x", "run.py berhenti di langkah gerbang yang gagal, alasannya dicatat"),
     },
     "QA": {
         2: ("x", "pipeline/qa/audit_site.py memeriksa rujukan lokal"),
@@ -127,12 +130,12 @@ STATUS = {
         6: ("x", "--dur (30 dtk terverifikasi)"),
         7: ("x", "--aspect 16:9/9:16/1:1"),
         8: ("x", "--fps"),
-        9: ("~", "jadwal scene & lalu lintas tetap di pipeline/video/traffic.py"),
+        9: ("x", "simulasi lalu lintas kecepatan nyata + hero mengerem (traffic.py)"),
         10: ("x", "pipeline/video/scenes.py render_frame"),
         11: ("x", "langit, kota, jalan, mobil punya kedalaman berbeda"),
-        12: ("~", "mesh 3D quad, bukan sprite; roda belum berputar"),
+        12: ("x", "mesh quad 3D + roda berputar (wheel_angle = travel / WHEEL_R)"),
         13: ("~", "jadwal tetap, bukan AI penuh"),
-        14: ("x", "4 salip terdeteksi di logs/video-check/report.json"),
+        14: ("x", "3 salip terdeteksi di logs/video-check/report.json"),
         15: ("x", "hero_sendirian true setelah detik 23"),
         16: ("x", "kamera mengikuti lane + getaran halus"),
         17: ("x", "langit: bintang berkelip + bulan berhalo"),

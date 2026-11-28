@@ -12,7 +12,8 @@ from PIL import Image, ImageDraw, ImageFilter
 from . import caption
 from . import mesh
 from . import postfx
-from .traffic import LANE_W, hero_lane, traffic_at
+from . import traffic
+from .traffic import LANE_W
 
 FOG = np.array([46, 50, 70], dtype=np.float32)
 LIGHT = np.array([-0.45, 0.80, -0.40], dtype=np.float32)
@@ -83,11 +84,15 @@ class SceneGraph:
         self.buildings = self._plan_buildings()
         self.lamps = [(side * 5.8, 22.0 + i * 34.0) for i in range(9) for side in (-1, 1)]
         self.road_noise = self.rng.normal(0, 2.4, size=(height, width, 1)).astype(np.float32)
-        # Profil kecepatan ternormalisasi 0..1 untuk audio mesin.
-        self.travel = self._speed_profile()
+        # Profil kecepatan ternormalisasi 0..1 untuk audio mesin. Dibangun di
+        # awal supaya pemanggil (mis. build_audio) tidak perlu render frame.
+        self._timeline = traffic.timeline(dur, fps)
+        _v = np.array([st.hero_speed for st in self._timeline], dtype=np.float32)
+        self.travel = _v / max(1.0, float(_v.max()))
         self.pool = self._radial((255, 208, 146), (160, 128))
         self.neon_pool = self._radial((255, 255, 255), (128, 72))
         self._travel = 0.0
+        self._state = traffic.State(t=0.0, hero_lane=float(traffic.HERO_LANE), cars=[])
 
     def _speed_profile(self) -> np.ndarray:
         frames = max(1, int(self.dur * self.fps))
@@ -123,9 +128,9 @@ class SceneGraph:
         W, H = self.W, self.H
         hz = self.horizon / H
         y = np.linspace(0.0, 1.0, H, dtype=np.float32)[:, None]
-        top = np.array([4, 7, 20], dtype=np.float32)
-        mid = np.array([16, 22, 52], dtype=np.float32)
-        low = np.array([44, 38, 74], dtype=np.float32)
+        top = np.array([2, 3, 9], dtype=np.float32)
+        mid = np.array([9, 12, 30], dtype=np.float32)
+        low = np.array([26, 22, 46], dtype=np.float32)
         k1 = np.clip(y / max(0.01, hz * 0.55), 0.0, 1.0)
         k2 = np.clip((y - hz * 0.55) / max(0.01, hz * 0.45), 0.0, 1.0)
         grad = top + (mid - top) * k1
@@ -135,11 +140,11 @@ class SceneGraph:
         # Cahaya kota: pita hangat tepat di atas atap-atap.
         yy = np.arange(H, dtype=np.float32)[:, None]
         band = np.exp(-(((yy - self.horizon) / (H * 0.055)) ** 2)) * (yy > self.horizon - H * 0.16)
-        sky += band[:, :, None] * np.array([54, 30, 20], dtype=np.float32)
+        sky += band[:, :, None] * np.array([40, 21, 12], dtype=np.float32)
 
         xx = np.arange(W, dtype=np.float32)[None, :]
         rng = np.random.default_rng(21)
-        for gx, gw, gi in ((0.18, 0.16, 32.0), (0.46, 0.24, 26.0), (0.78, 0.18, 36.0)):
+        for gx, gw, gi in ((0.18, 0.16, 26.0), (0.46, 0.24, 20.0), (0.78, 0.18, 30.0)):
             kolom = np.exp(-(((xx - W * gx) / (W * gw)) ** 2))
             sky += kolom[:, :, None] * band[:, :, None] * np.array([gi, gi * 0.62, gi * 0.34], dtype=np.float32)
 
@@ -151,7 +156,7 @@ class SceneGraph:
             ry = rx * float(rng.uniform(0.11, 0.20))
             d = ((xx - cx) / rx) ** 2 + ((yy - cy) / ry) ** 2
             awan = np.clip(1.0 - d, 0.0, 1.0) ** 1.6
-            sky += awan[:, :, None] * np.array([16, 15, 24], dtype=np.float32)
+            sky += awan[:, :, None] * np.array([12, 12, 20], dtype=np.float32)
 
         mx, my, mr = int(W * 0.74), int(H * 0.11), int(H * 0.040)
         d = np.sqrt((xx - mx) ** 2 + (yy - my) ** 2)
@@ -187,7 +192,7 @@ class SceneGraph:
                 h = float(rng.uniform(8, 30)) * (1.0 if rng.random() < 0.78 else 1.45)
                 x = side * (10.5 + w / 2 + rng.uniform(0, 6))
                 warna, nama = jenis[int(rng.integers(0, len(jenis)))]
-                tint = float(rng.uniform(0.78, 1.12))
+                tint = float(rng.uniform(0.50, 0.78))
                 neon = None
                 if rng.random() < 0.30 and h > 11:
                     neon = {"warna": np.array(neon_palet[int(rng.integers(0, 4))], dtype=np.float32),
@@ -350,33 +355,29 @@ class SceneGraph:
         fwd = self.cam.height * sp + dz * cp
         fog = 1.0 - np.exp(-dz / 130.0)
 
-        asphalt = np.array([27, 27, 33], dtype=np.float32)
+        asphalt = np.array([23, 23, 29], dtype=np.float32)
         shade = np.clip(1.05 - dz / 120.0, 0.72, 1.0)[:, None]
         color = asphalt[None, :] * shade
         color = color * (1 - fog[:, None]) + FOG[None, :] * fog[:, None]
         frame[top:H] = color[:, None, :]
         frame[top:H] += self.road_noise[top:H] * 0.9
 
-        # Lampu depan hero menerangi aspal di depannya.
+        # Lampu depan hero menerangi aspal di depannya. Dihitung untuk seluruh
+        # lebar baris: kalau dipotong pada x0..x1, tepi sorot jadi garis keras.
         depan = (dz > 2.5) & (dz < 55)
         if depan.any():
-            inten = 165.0 * np.exp(-dz[depan] / 22.0)
-            xc = self.cam.cx + self.cam.f * (hero_x - self.cam.x) / fwd[depan]
-            half = self.cam.f * 2.9 / fwd[depan]
-            for row, c_x, h_w, it in zip(rows[depan].astype(int), xc, half, inten):
-                x0, x1 = int(c_x - h_w), int(c_x + h_w)
-                if x1 < 0 or x0 > W:
-                    continue
-                cols = np.arange(max(0, x0), min(W, x1), dtype=np.float32)
-                if cols.size == 0:
-                    continue
-                fall = np.exp(-((cols - c_x) / max(1.0, h_w)) ** 2 * 1.6)
-                frame[row, cols.astype(int)] += (fall * it)[:, None] * np.array([1.0, 0.92, 0.72], dtype=np.float32)
+            kolom = np.arange(W, dtype=np.float32)[None, :]
+            xc = (self.cam.cx + self.cam.f * (hero_x - self.cam.x) / fwd[depan])[:, None]
+            h_w = np.maximum(1.0, self.cam.f * 3.8 / fwd[depan])[:, None]
+            it = (205.0 * np.exp(-dz[depan] / 24.0))[:, None]
+            fall = np.exp(-(((kolom - xc) / h_w) ** 2) * 1.05) * it
+            warna = np.array([1.0, 0.92, 0.72], dtype=np.float32)
+            frame[rows[depan].astype(int)] += fall[:, :, None] * warna[None, None, :]
 
         # Trotoar: di luar badan jalan warnanya beda, jadi jalan punya tepi.
         tepi_kiri = self.cam.cx + self.cam.f * (-ROAD_HALF - self.cam.x) / fwd
         tepi_kanan = self.cam.cx + self.cam.f * (ROAD_HALF - self.cam.x) / fwd
-        trotoar = np.array([40, 40, 47], dtype=np.float32)
+        trotoar = np.array([27, 27, 33], dtype=np.float32)
         for row, xl, xr in zip(rows.astype(int), tepi_kiri, tepi_kanan):
             if xl > 0:
                 frame[row, :min(W, int(xl))] = trotoar
@@ -423,8 +424,8 @@ class SceneGraph:
 
     # ---------------- kendaraan ----------------
     def _draw_car(self, draw, cx: float, z: float, base: np.ndarray, hero: bool = False,
-                  brake: bool = False) -> None:
-        quads = mesh.car_quads(cx, z, hero=hero, brake=brake)
+                  brake: bool = False, wheel_angle: float = 0.0) -> None:
+        quads = mesh.car_quads(cx, z, hero=hero, brake=brake, wheel_angle=wheel_angle)
         cam = np.array([self.cam.x, self.cam.height, self.cam.z], dtype=np.float32)
         berurutan = []
         for corners, tag in quads:
@@ -443,10 +444,20 @@ class SceneGraph:
                 col = np.array([16, 16, 20], dtype=np.float32)
             elif tag == mesh.PLATE:
                 col = np.array([206, 206, 196], dtype=np.float32)
+            elif tag == mesh.SHADE:
+                col = np.array([8, 8, 12], dtype=np.float32)
+            elif tag == mesh.BUMPER:
+                col = np.array([26, 26, 32], dtype=np.float32)
+            elif tag == mesh.RIM:
+                col = np.array([108, 112, 122], dtype=np.float32)
+            elif tag == mesh.HEAD:
+                col = np.array([236, 246, 255], dtype=np.float32)
+            elif tag == "lampu_depan_redup":
+                col = np.array([150, 168, 186], dtype=np.float32)
             elif tag == "lampu_rem":
-                col = np.array([255, 96, 78], dtype=np.float32)
+                col = np.array([255, 88, 70], dtype=np.float32)
             elif tag == "lampu_redup":
-                col = np.array([214, 46, 40], dtype=np.float32)
+                col = np.array([186, 40, 34], dtype=np.float32)
             else:
                 col = np.array([236, 44, 38], dtype=np.float32)
 
@@ -454,7 +465,8 @@ class SceneGraph:
                 # Muka bodi ikut arah cahaya; kaca dan lampu tidak.
                 n = np.cross(corners[1] - corners[0], corners[2] - corners[0])
                 norm = float(np.linalg.norm(n)) or 1.0
-                col = _shade(_fog_mix(col, dist), n / norm)
+                tinggi = float(corners[:, 1].mean())
+                col = _shade(_fog_mix(col, dist), n / norm) * (0.62 + 0.42 * min(1.0, tinggi / 1.05))
             elif tag == mesh.GLASS:
                 col = _fog_mix(col, dist)
             self._draw_quad(draw, corners, col)
@@ -472,7 +484,7 @@ class SceneGraph:
     def _shadow(self, overlay: Image.Image, cx: float, z: float, panjang: float = 2.3) -> None:
         """Bayangan lembut di bawah mobil: dua elips, bukan satu kotak gelap."""
         d = ImageDraw.Draw(overlay)
-        for scale, alpha in ((1.0, 120), (1.5, 46)):
+        for scale, alpha in ((1.0, 96), (1.16, 32)):
             pts = []
             for k in range(16):
                 a = 2 * math.pi * k / 16
@@ -484,33 +496,36 @@ class SceneGraph:
 
     def _reflection(self, overlay: Image.Image, cx: float, z: float, base: np.ndarray,
                     hero: bool = False) -> None:
-        """Pantulan mobil di aspal basah: muka dicerminkan ke bawah lalu dipepetkan."""
-        if z > 95:
+        """Pantulan di aspal basah: hanya lampu, bukan seluruh bodi.
+
+        Mencerminkan seluruh bodi pernah membuat balok abu-abu besar menutupi
+        jalan di depan kamera. Yang benar-benar terlihat di aspal malam hari
+        adalah garis lampu yang memanjang ke arah kamera.
+        """
+        if z > 90:
             return
         d = ImageDraw.Draw(overlay)
         for corners, tag in mesh.car_quads(cx, z, hero=hero, brake=False):
-            if tag == mesh.TYRE:
-                continue
-            if tag in (mesh.GLASS, mesh.TRIM):
-                warna, alfa = np.array([18, 22, 34], dtype=np.float32), 26
-            elif tag in (mesh.LIGHT, "lampu_redup", "lampu_rem"):
-                warna, alfa = np.array([210, 44, 40], dtype=np.float32), 46
+            if tag in (mesh.BRAKE, "lampu_rem"):
+                warna = np.array([225, 46, 40], dtype=np.float32)
+            elif tag == mesh.LIGHT:
+                warna = np.array([205, 40, 36], dtype=np.float32)
+            elif tag == mesh.HEAD:
+                warna = np.array([235, 238, 225], dtype=np.float32)
             elif tag == mesh.PLATE:
-                warna, alfa = np.array([170, 170, 165], dtype=np.float32), 40
+                warna = np.array([150, 150, 145], dtype=np.float32)
             else:
-                warna, alfa = base * 0.75, 13
-            # Aspal basah bukan cermin: pantulan dipencet (0,42) dan digeser
-            # sedikit, lalu dipudarkan bertingkat supaya terlihat seperti smear.
-            for lipat, sisa in ((0.50, 1.0), (0.36, 0.55), (0.24, 0.28)):
+                continue
+            for lipat, alfa in ((0.62, 34.0), (0.40, 20.0), (0.24, 10.0)):
                 pts = corners.copy()
                 pts[:, 1] = -pts[:, 1] * lipat
-                pts[:, 2] = pts[:, 2] - 0.35
+                pts[:, 2] = pts[:, 2] - 0.30
                 sx, sy, fwd = self.cam.project(pts)
                 if np.any(fwd <= 0.6):
                     continue
-                if sx.max() < -20 or sx.min() > self.W + 20:
+                if sy.max() - sy.min() > self.H * 0.35:
                     continue
-                col = tuple(int(min(255, max(0, c))) for c in warna) + (int(alfa * sisa),)
+                col = tuple(int(min(255, max(0, c))) for c in warna) + (int(alfa),)
                 d.polygon(list(zip(sx.tolist(), sy.tolist())), fill=col)
 
     def _draw_windows(self, draw, b: dict) -> None:
@@ -525,10 +540,10 @@ class SceneGraph:
                 break
             for c in range(cols):
                 x0 = b["x"] - b["w"] / 2 + 0.5 + c * step_x
-                if rng.random() > 0.55:
+                if rng.random() > 0.72:
                     continue
-                col = (np.array([255, 208, 128], dtype=np.float32) if rng.random() < 0.75
-                       else np.array([168, 204, 255], dtype=np.float32))
+                col = (np.array([255, 222, 158], dtype=np.float32) if rng.random() < 0.78
+                       else np.array([176, 212, 255], dtype=np.float32))
                 self._poly(draw, np.array([[x0, y0, zc], [x0 + step_x * 0.62, y0, zc],
                                            [x0 + step_x * 0.62, y0 + 1.25, zc], [x0, y0 + 1.25, zc]],
                                           dtype=np.float32),
@@ -545,12 +560,15 @@ class SceneGraph:
     # ---------------- frame ----------------
     def render_frame(self, index: int) -> np.ndarray:
         t = index / self.fps
-        lane = hero_lane(t, self.dur)
+        if self._timeline is None:
+            self._timeline = traffic.timeline(self.dur, self.fps)
+        self._state = self._timeline[min(len(self._timeline) - 1, max(0, index))]
+        lane = self._state.hero_lane
         hero_x = (lane - 1) * LANE_W
         # Kamera mengikuti perpindahan lane dengan jeda, seperti kamera mobil.
         self.cam.x += (hero_x - self.cam.x) * 0.14
         self.cam.height = 1.75 + 0.012 * math.sin(t * 7.3)
-        travel = 16.7 * t
+        travel = self._state.travel
 
         frame = self.sky.copy()
         for sx, sy, ph, amp in self.stars:
@@ -590,7 +608,7 @@ class SceneGraph:
                 if 3 < zz < 190:
                     self._draw_lamp(draw, lamp_x, zz)
 
-        mobil = traffic_at(t, self.dur)
+        mobil = self._state.cars
 
         # Bayangan dulu (di bawah mobil), lalu mobil, lalu pantulan di aspal.
         bawah = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
@@ -604,12 +622,14 @@ class SceneGraph:
         for car in mobil:
             if car.z < -9:
                 continue
-            self._draw_car(draw, car.x, car.z, self.other_colors[car.variant % len(self.other_colors)])
+            self._draw_car(draw, car.x, car.z, self.other_colors[car.variant % len(self.other_colors)],
+                           wheel_angle=travel / mesh.WHEEL_R)
 
         # Lampu rem menyala kalau ada mobil lambat tepat di depan lane hero.
         rem = any(abs(car.x - hero_x) < 1.4 and 3.0 < car.z < 24.0 for car in mobil
                   if car.z > 0)
-        self._draw_car(draw, hero_x, 0.0, self.hero_color, hero=True, brake=rem)
+        self._draw_car(draw, hero_x, 0.0, self.hero_color, hero=True, brake=rem,
+                       wheel_angle=travel / mesh.WHEEL_R)
 
         # Aspal basah: pantulan tiap mobil, dopet makin ke bawah.
         pantul = Image.new("RGBA", (self.W, self.H), (0, 0, 0, 0))
@@ -621,7 +641,7 @@ class SceneGraph:
 
         frame = self._motion_blur(pil)
         self._bloom(frame)
-        frame = postfx.grade(frame, kontras=1.12, saturasi=1.16, angkat=4.0)
+        frame = postfx.grade(frame, kontras=1.18, saturasi=1.18, angkat=1.5)
 
         # Teks di layar digambar setelah grade supaya tetap tajam.
         teks = Image.fromarray(np.clip(frame, 0, 255).astype(np.uint8)).convert("RGBA")
@@ -651,6 +671,6 @@ class SceneGraph:
             (self.W // 4, self.H // 4), Image.BILINEAR)
         arr = np.asarray(small, dtype=np.float32)
         luma = arr.max(axis=2)
-        mask = np.clip((luma - 185) / 70.0, 0.0, 1.0)[:, :, None]
+        mask = np.clip((luma - 150) / 60.0, 0.0, 1.0)[:, :, None]
         glow = Image.fromarray(np.clip(arr * mask, 0, 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(4))
-        frame += np.asarray(glow.resize((self.W, self.H), Image.BILINEAR), dtype=np.float32) * 0.5
+        frame += np.asarray(glow.resize((self.W, self.H), Image.BILINEAR), dtype=np.float32) * 0.72

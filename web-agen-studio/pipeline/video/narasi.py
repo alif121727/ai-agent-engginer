@@ -20,8 +20,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspa
 from pipeline.voice import tts  # noqa: E402
 
 SR = 48000
-DUCK_DB = -12.0
-TARGET_NARASI_DB = -16.0  # RMS tiap kalimat, supaya tidak ada yang tenggelam
+DUCK_DB = -17.0
+TARGET_NARASI_DB = -14.0  # RMS tiap kalimat, supaya tidak ada yang tenggelam
 
 
 def _ffmpeg() -> str:

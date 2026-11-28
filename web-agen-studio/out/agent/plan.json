@@ -1,0 +1,72 @@
+{
+  "model": "toyota-gr-supra",
+  "tone": "sinematik",
+  "durasi": 30.0,
+  "narasi": false,
+  "brief": "video 30 detik supra sinematik tanpa narasi",
+  "catatan": [],
+  "masalah": [],
+  "langkah": [
+    {
+      "nama": "naskah",
+      "ket": "tulis naskah per scene",
+      "opsional": true,
+      "cmd": [
+        "python3",
+        "pipeline/text/llm.py",
+        "--cetak"
+      ]
+    },
+    {
+      "nama": "render",
+      "ket": "render 900 frame jadi video",
+      "opsional": false,
+      "cmd": [
+        "python3",
+        "pipeline/video/render.py",
+        "--model",
+        "toyota-gr-supra",
+        "--dur",
+        "30",
+        "--out",
+        "out/video/hero.mp4"
+      ]
+    },
+    {
+      "nama": "gerbang",
+      "ket": "gerbang gerak video",
+      "opsional": false,
+      "cmd": [
+        "python3",
+        "tests/check_video.py"
+      ]
+    },
+    {
+      "nama": "tabrakan",
+      "ket": "gerbang tabrakan 900 frame",
+      "opsional": false,
+      "cmd": [
+        "python3",
+        "tests/check_tabrakan.py"
+      ]
+    },
+    {
+      "nama": "situs",
+      "ket": "bangun + audit halaman",
+      "opsional": false,
+      "cmd": [
+        "python3",
+        "pipeline/build/build_site.py"
+      ]
+    },
+    {
+      "nama": "kirim",
+      "ket": "dry-run deploy + manifest",
+      "opsional": false,
+      "cmd": [
+        "python3",
+        "pipeline/deploy/dry_run.py"
+      ]
+    }
+  ]
+}

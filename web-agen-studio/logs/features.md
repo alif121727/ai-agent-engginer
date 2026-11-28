@@ -8,8 +8,8 @@ Catatan: super prompt menyebut 180 fitur, tetapi daftar 4.1-4.7 berisi 7 area x 
 
 | # | Fitur | Status | Bukti / alasan |
 |---|---|---|---|
-| 1 | Brief dari file/teks/URL | [ ] | belum dikerjakan |
-| 2 | Ekstraksi tujuan & KPI | [ ] | belum dikerjakan |
+| 1 | Brief dari file/teks/URL | [~] | brief teks -> rencana di pipeline/agent/plan.py; URL belum |
+| 2 | Ekstraksi tujuan & KPI | [~] | durasi/model/tone dibaca dari brief; KPI bisnis belum |
 | 3 | Persona target | [ ] | belum dikerjakan |
 | 4 | 3 varian hero + skor | [ ] | belum dikerjakan |
 | 5 | Analisa kompetitor | [ ] | belum dikerjakan |
@@ -43,7 +43,7 @@ Catatan: super prompt menyebut 180 fitur, tetapi daftar 4.1-4.7 berisi 7 area x 
 
 | # | Fitur | Status | Bukti / alasan |
 |---|---|---|---|
-| 1 | Parser rencana.json -> task graph | [~] | pipeline/build/build_site.py membaca data/ lalu menyalin ui/ |
+| 1 | Parser rencana.json -> task graph | **[x]** | pipeline/agent/plan.py -> langkah berurutan dijalankan run.py |
 | 2 | Template engine HTML/CSS/JS | **[x]** | ui/index.html + ui/kantor-4-ruang.html |
 | 3 | Component library | [ ] | belum dikerjakan |
 | 4 | Live preview iframe | [ ] | belum dikerjakan |
@@ -71,7 +71,7 @@ Catatan: super prompt menyebut 180 fitur, tetapi daftar 4.1-4.7 berisi 7 area x 
 | 26 | Log langkah build | **[x]** | build_site.py mencetak jumlah berkas + KB |
 | 27 | Resume build | [ ] | belum dikerjakan |
 | 28 | Dry-run | **[x]** | build ulang idempoten: folder dist dihapus lalu dibuat |
-| 29 | Gate approval | [ ] | belum dikerjakan |
+| 29 | Gate approval | **[x]** | run.py berhenti di langkah gerbang yang gagal, alasannya dicatat |
 | 30 | Export zip | [ ] | belum dikerjakan |
 
 ## QA (30)
@@ -156,12 +156,12 @@ Catatan: super prompt menyebut 180 fitur, tetapi daftar 4.1-4.7 berisi 7 area x 
 | 6 | Pilih durasi 15/30/60s | **[x]** | --dur (30 dtk terverifikasi) |
 | 7 | Pilih aspek 9:16/1:1/16:9 | **[x]** | --aspect 16:9/9:16/1:1 |
 | 8 | Pilih fps 24/30/60 | **[x]** | --fps |
-| 9 | Storyboard otomatis | [~] | jadwal scene & lalu lintas tetap di pipeline/video/traffic.py |
+| 9 | Storyboard otomatis | **[x]** | simulasi lalu lintas kecepatan nyata + hero mengerem (traffic.py) |
 | 10 | Scene graph L0-L7 | **[x]** | pipeline/video/scenes.py render_frame |
 | 11 | Parallax multi-layer | **[x]** | langit, kota, jalan, mobil punya kedalaman berbeda |
-| 12 | Sprite mobil + roda berputar | [~] | mesh 3D quad, bukan sprite; roda belum berputar |
+| 12 | Sprite mobil + roda berputar | **[x]** | mesh quad 3D + roda berputar (wheel_angle = travel / WHEEL_R) |
 | 13 | Traffic AI (spawn/lane/speed) | [~] | jadwal tetap, bukan AI penuh |
-| 14 | Overtake logic | **[x]** | 4 salip terdeteksi di logs/video-check/report.json |
+| 14 | Overtake logic | **[x]** | 3 salip terdeteksi di logs/video-check/report.json |
 | 15 | Hero melaju sendirian | **[x]** | hero_sendirian true setelah detik 23 |
 | 16 | Kamera follow + shake | **[x]** | kamera mengikuti lane + getaran halus |
 | 17 | Bulan + bintang prosedural | **[x]** | langit: bintang berkelip + bulan berhalo |
@@ -249,4 +249,4 @@ Catatan: super prompt menyebut 180 fitur, tetapi daftar 4.1-4.7 berisi 7 area x 
 | 29 | Tooltip bantuan | [ ] | belum dikerjakan |
 | 30 | Version badge | **[x]** | lencana LIVE/DEMO |
 
-Ringkas: 61 selesai · 20 sebagian · 129 belum · total 210.
+Ringkas: 65 selesai · 19 sebagian · 126 belum · total 210.

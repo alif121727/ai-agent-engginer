@@ -1,6 +1,6 @@
 # LAPORAN AKHIR — Web Agen Studio AI v2
 
-Terakhir diperbarui: 27-11-2026. Semua angka di bawah berasal dari berkas yang
+Terakhir diperbarui: 28-11-2026 (ronde 2: lalu lintas + mesh + agen). Semua angka di bawah berasal dari berkas yang
 bisa dibuka ulang, bukan dari perkiraan. Perintah untuk mengulang ada di §6.
 
 ---
@@ -16,8 +16,9 @@ bisa dibuka ulang, bukan dari perkiraan. Perintah untuk mengulang ada di §6.
 | P4 | Deploy/Ops | **sebagian** | dry-run + pindai rahasia + manifest (T10); rollback, purge, riwayat deploy belum |
 | P5 | Pipeline suara §6 | **lulus** | T11 5/5 frasa WER <= 10%, T12 fallback terbukti |
 | P6 | Pipeline video §5 | **lulus** | T13-T19 lulus, `logs/video-check/report.json` |
-| P7 | Integrasi penuh satu siklus | **sebagian** | tahap saling menyambung lewat `tests/run_all.py`; belum satu perintah naskah→render→periksa→kirim |
+| P7 | Integrasi penuh satu siklus | **lulus** | `pipeline/agent/run.py`: naskah→render→gerbang→tabrakan→situs→kirim; gerbang memblokir langkah berikutnya; diuji 7/7 (`tests/check_agent.py`) dan dijalankan penuh ke `out/agent/run.json` |
 | P8 | Uji akhir + laporan | **lulus** | `logs/acceptance.md`: 20 lulus · 0 sebagian · 0 belum |
+| P9 | Ronde 2: lalu lintas nyata + mesh + agen | **lulus** | `tests/check_tabrakan.py` 0 pelanggaran · `logs/video-check/report.json` lulus · `tests/check_agent.py` 7/7 |
 
 ---
 
@@ -27,19 +28,19 @@ Rincian 210 baris (7 area x 30) ada di **`logs/features.md`**.
 
 | Area | Selesai | Sebagian | Belum |
 |---|---|---|---|
-| Planner | 3 | 1 | 26 |
-| Builder | 4 | 2 | 24 |
+| Planner | 3 | 3 | 24 |
+| Builder | 6 | 1 | 23 |
 | QA | 6 | 0 | 24 |
 | Deploy/Ops | 3 | 1 | 26 |
-| Video | 22 | 5 | 3 |
+| Video | 24 | 3 | 3 |
 | Voice | 17 | 7 | 6 |
 | UI/UX | 6 | 4 | 20 |
-| **Total** | **61** | **20** | **129** |
+| **Total** | **65** | **19** | **126** |
 
 Catatan kejujuran: super prompt menyebut "180 fitur", tetapi daftar §4.1-§4.7
 berisi 7 area x 30 = 210. Yang dihitung 210.
 
-129 fitur belum dikerjakan dan tidak diklaim. Sebagian besar ada di Planner,
+126 fitur belum dikerjakan dan tidak diklaim. Sebagian besar ada di Planner,
 Builder, QA, dan Deploy — area yang butuh mesin otonom (parser brief, task graph,
 Lighthouse, rollback) dan tidak selesai dalam satu putaran bersama video/suara.
 
@@ -86,7 +87,7 @@ Artefak publik (`dist/`, dari `logs/deploy-manifest.json`):
 
 | Berkas | Ukuran | SHA1 (16) |
 |---|---|---|
-| `hero.mp4` | 23.770.427 B | `5042ef144994ad65` |
+| `hero.mp4` | 24.262.632 B | `74fdbdfc278a5e59` |
 | `index.html` | 5.415 B | `dc44efadca096db2` |
 | `kantor-4-ruang.html` | 18.007 B | `e348a353ed245d3f` |
 | `kantor.html` (salinan) | 18.007 B | `e348a353ed245d3f` |
@@ -97,7 +98,8 @@ Artefak publik (`dist/`, dari `logs/deploy-manifest.json`):
 | `report-video.json` | 317 B | `69dcb9ba214d71a2` |
 | `tagline.json` | 568 B | `44d9cafc56fd503d` |
 
-Keluaran uji: `out/video/hero.mp4` (+`.meta.json`), `out/audio/voice-check/*.mp3`,
+Keluaran uji: `out/video/hero.mp4` (+`.meta.json`, sidik sumber `1b7edde36f`),
+`out/video/hero-narasi.mp4`, `out/agent/run.json|md`, `out/audio/voice-check/*.mp3`,
 `logs/{env-check.txt, video-check/, qa-report.md|json, acceptance.md|json,
 features.md, voice-check.md|json, deploy-manifest.json}`.
 
@@ -105,7 +107,7 @@ features.md, voice-check.md|json, deploy-manifest.json}`.
 
 ## 5. Yang belum ada — alasan dan rekomendasi
 
-1. **129 fitur (§2).** Butuh mesin otonom per area. Rekomendasi: kerjakan QA
+1. **126 fitur (§2).** Butuh mesin otonom per area. Rekomendasi: kerjakan QA
    lebih dulu (Lighthouse + link checker) karena hasilnya langsung terlihat.
 2. **edge-tts diblokir 403** di jaringan ini; suara memakai piper.
    Rekomendasi: jalankan di jaringan yang mengizinkan
@@ -114,7 +116,8 @@ features.md, voice-check.md|json, deploy-manifest.json}`.
    ke klip narasi. Audio video sudah ditarget -16 dBFS RMS, narasi belum.
 4. **Video satu lingkungan** (kota malam). Pilihan waktu/cuaca/lingkungan belum
    ada; yang ada variasi warna kota.
-5. **Roda tidak berputar**, bodi masih pita datar (belum NURBS).
+5. **Bodi belum bertekstur** (belum NURBS/PBR; roda sudah berputar, kaca dan
+   lampu sudah terpisah, tapi tidak ada vinil/refleksi bodi).
 6. **Planner/Builder/Deploy belum otonom**; tombol "Setujui & kirim" simulasi.
 7. **Deploy Fly** belum dijalankan. Target aktif: server statis lokal port 12000.
 
@@ -129,16 +132,22 @@ cd web-agen-studio
 python3 scripts/env_check.py                 # -> logs/env-check.txt
 
 # 1. seluruh uji (video, suara, build, audit, deploy dry-run, T01-T20)
-python3 tests/run_all.py                     # akhir: "8/8 tahap lulus"
+python3 tests/run_all.py                     # akhir: "11/11 tahap lulus"
 
 # 2. suara saja (model piper diunduh sekali)
 pip install -r requirements.txt
 python3 tests/voice_acceptance.py            # -> logs/voice-check.md
 
-# 3. render video 30 dtk (900 frame, ~9,5 menit)
+# 3. render video 30 dtk (900 frame, ~11 menit; segmen 160 frame)
 python3 pipeline/video/render.py --model toyota-gr-supra --dur 30 \
-        --out out/video/hero.mp4 --chunk 120
+        --out out/video/hero.mp4 --chunk 160
 python3 tests/check_video.py                 # -> logs/video-check/report.json
+python3 tests/check_tabrakan.py              # -> logs/tabrakan-check.json
+
+# 3b. satu brief lewat agen (naskah -> render -> gerbang -> situs -> kirim)
+python3 pipeline/agent/run.py --brief "video 30 detik toyota gr supra sinematik tanpa narasi"
+python3 pipeline/agent/run.py --brief "..." --kering      # rencana saja
+python3 pipeline/agent/run.py --brief "..." --dari situs  # lanjut dari langkah
 
 # 4. bangun + audit + kemas
 python3 pipeline/build/build_site.py         # ui/ + media -> dist/

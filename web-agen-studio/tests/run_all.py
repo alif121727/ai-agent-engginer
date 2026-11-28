@@ -10,6 +10,8 @@ import sys
 
 TAHAP = [
     ("uji video (gerbang dari file)", [sys.executable, "tests/check_video.py"]),
+    ("uji tabrakan", [sys.executable, "tests/check_tabrakan.py"]),
+    ("uji agen", [sys.executable, "tests/check_agent.py"]),
     ("uji narasi (kalau ada)", [sys.executable, "tests/check_narasi.py"]),
     ("uji API status", [sys.executable, "tests/test_api_status.py"]),
     ("uji suara T11/T12", [sys.executable, "tests/voice_acceptance.py"]),

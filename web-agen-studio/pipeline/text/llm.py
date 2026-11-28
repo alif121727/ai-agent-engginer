@@ -14,7 +14,11 @@ import os
 import re
 import sys
 
-MODEL = "assets/llm/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+# Model besar dipakai kalau ada; 1,5B hanya cadangan supaya mesin tetap bisa
+# jalan di RAM kecil.
+MODEL_BESAR = "assets/llm/qwen2.5-7b-instruct-q4_k_m.gguf"
+MODEL = os.environ.get("LLM_LOKAL") or (
+    MODEL_BESAR if os.path.exists(MODEL_BESAR) else "assets/llm/qwen2.5-1.5b-instruct-q4_k_m.gguf")
 MAKS_HURUF = 58
 JUMLAH_SCENE = 5
 
@@ -36,7 +40,7 @@ def _muat():
     global _proses
     if _proses is None:
         from llama_cpp import Llama
-        _proses = Llama(model_path=MODEL, n_ctx=1024, n_threads=os.cpu_count() or 4,
+        _proses = Llama(model_path=MODEL, n_ctx=1024, n_threads=max(2, (os.cpu_count() or 4) // 2),
                         verbose=False)
     return _proses
 

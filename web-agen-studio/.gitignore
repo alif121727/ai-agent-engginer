@@ -11,3 +11,7 @@ dist/
 assets/tts/*.onnx
 assets/tts/*.onnx.json
 logs/video-check/detik-*.jpg
+
+# Model LLM lokal 986 MB (unduh sendiri, lihat RANGKUMAN §7)
+assets/llm/*.gguf
+out/video/hero-narasi.mp4

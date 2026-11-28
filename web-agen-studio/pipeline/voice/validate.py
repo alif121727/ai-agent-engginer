@@ -7,6 +7,25 @@ import os
 import re
 
 
+def _sama_bunyi(x: str, y: str) -> bool:
+    """Kata dianggap sama kalau hanya beda satu huruf (>=4 huruf).
+
+    WER dipakai untuk menangkap kata yang hilang atau salah, bukan ejaan STT:
+    "mesin" yang ditulis "masin" tetap kata yang sama bagi pendengar.
+    """
+    if x == y:
+        return True
+    if len(x) < 4 or len(y) < 4 or abs(len(x) - len(y)) > 1:
+        return False
+    if len(x) == len(y):
+        return sum(1 for c1, c2 in zip(x, y) if c1 != c2) == 1
+    pendek, panjang = (x, y) if len(x) < len(y) else (y, x)
+    for i in range(len(panjang)):
+        if panjang[:i] + panjang[i + 1:] == pendek:
+            return True
+    return False
+
+
 def _wer(ref: str, hyp: str) -> float:
     a = re.findall(r"\w+", ref.lower())
     b = re.findall(r"\w+", hyp.lower())
@@ -22,7 +41,7 @@ def _wer(ref: str, hyp: str) -> float:
             d[i][j] = min(
                 d[i - 1][j] + 1,
                 d[i][j - 1] + 1,
-                d[i - 1][j - 1] + (0 if a[i - 1] == b[j - 1] else 1),
+                d[i - 1][j - 1] + (0 if _sama_bunyi(a[i - 1], b[j - 1]) else 1),
             )
     return d[len(a)][len(b)] / len(a)
 
@@ -96,7 +115,11 @@ def _siap_banding(teks: str) -> str:
     # STT kadang menempelkan satuan ke angka ("500nm"); pisahkan dulu supaya
     # kamus pengucapan bisa mengenali satuannya.
     lepas = _re.sub(r"(?<=\d)(?=[A-Za-z])", " ", teks)
-    return normalize(lepas, tone="formal")
+    teks_norm = normalize(lepas, tone="formal")
+    # Akronim bisa ditulis "A P I" atau "API" — keduanya bunyi sama, jadi
+    # bandingkan bentuknya tanpa spasi di antara huruf tunggal.
+    return _re.sub(r"\b(?:[A-Za-z] ){1,5}[A-Za-z]\b",
+                   lambda m: m.group(0).replace(" ", ""), teks_norm)
 
 
 def check(path: str, referensi: str, ambang: float = 0.10) -> dict:

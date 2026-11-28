@@ -107,36 +107,62 @@ def _cache_key(text: str, engine: str) -> str:
 
 def synth(text: str, out: str, tone: str = "santai", prefer: str = None,
           validate: bool = True) -> dict:
+    """Coba mesin berurutan; yang dipakai adalah yang lolos WER, bukan yang pertama.
+
+    Urutan awal: gTTS (paling wajar untuk bahasa Indonesia di jaringan ini),
+    lalu piper (offline), lalu edge (diblokir di sandbox), lalu espeak.
+    Kalau semua gagal validasi, hasil terbaik dikembalikan dengan `lulus: False`
+    supaya pemanggil tahu, bukan disamarkan.
+    """
     dict_pron = load_dict()
     norm = normalize(text, tone=tone, dict_pron=dict_pron)
     os.makedirs(CACHE, exist_ok=True)
-    order = ["edge", "piper", "gtts", "espeak"]
+    order = ["gtts", "piper", "edge", "espeak"]
     if prefer:
         order = [prefer] + [e for e in order if e != prefer]
 
+    terbaik = None
     for eng in order:
         cached = os.path.join(CACHE, _cache_key(norm, eng) + os.path.splitext(out)[1])
         try:
+            import shutil
             if os.path.exists(cached) and os.path.getsize(cached) > 1000:
-                import shutil
                 shutil.copyfile(cached, out)
             else:
+                # Tulis ke berkas sementara per mesin: edge-tts membuka berkas
+                # tujuan sebelum handshake gagal, sehingga `out` bisa tertinggal
+                # 0 byte dan merusak hasil mesin sebelumnya.
+                tmp = f"{out}.{eng}.tmp{os.path.splitext(out)[1]}"
                 fn = ENGINES[eng]
-                if asyncio.iscoroutinefunction(fn):
-                    asyncio.run(fn(norm, out))
-                else:
-                    fn(norm, out)
-                if not (os.path.exists(out) and os.path.getsize(out) > 1000):
-                    raise RuntimeError("berkas audio kosong")
-                import shutil
+                try:
+                    if asyncio.iscoroutinefunction(fn):
+                        asyncio.run(fn(norm, tmp))
+                    else:
+                        fn(norm, tmp)
+                    if not (os.path.exists(tmp) and os.path.getsize(tmp) > 1000):
+                        raise RuntimeError("berkas audio kosong")
+                    os.replace(tmp, out)
+                finally:
+                    if os.path.exists(tmp):
+                        os.remove(tmp)
                 shutil.copyfile(out, cached)
             hasil = {"engine": eng, "teks": norm, "out": out, "bytes": os.path.getsize(out)}
             if validate:
                 hasil["validasi"] = validate_check(out, norm)
+                wer = hasil["validasi"].get("wer")
+                print(f"[tts] {eng} WER={wer}")
+                if not hasil["validasi"].get("lulus"):
+                    if terbaik is None or (wer is not None and wer < (terbaik.get("validasi", {}).get("wer") or 9)):
+                        terbaik = hasil
+                    print(f"[tts] {eng} belum lulus, coba mesin berikutnya")
+                    continue
             print(f"[tts] {eng} OK  {out} ({hasil['bytes']} B)")
             return hasil
         except Exception as err:
             print(f"[tts] {eng} gagal: {err}")
+    if terbaik is not None:
+        print(f"[tts] semua mesin gagal validasi; dipakai {terbaik['engine']} (WER terbaik)")
+        return terbaik
     raise RuntimeError("semua engine TTS gagal")
 
 

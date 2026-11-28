@@ -265,10 +265,19 @@ def t20_hash() -> None:
           "lulus" if len(baris) == len(berkas) else "sebagian", "; ".join(baris))
 
 
+# Uji yang butuh media hasil render / model STT tidak bisa jalan di CI bersih.
+BUTUH_MEDIA = {"t11_t12_suara", "t13_t18_video", "t19_resume"}
+
+
 def main() -> None:
+    cepat = "--cepat" in sys.argv
     for fn in (t01_konsol, t02_kontras, t03_tone, t04_jeda, t05_gate, t06_log,
                t07_rencana, t08_dist, t09_qa, t10_deploy, t11_t12_suara,
                t13_t18_video, t19_resume, t20_hash):
+        if cepat and fn.__name__ in BUTUH_MEDIA:
+            catat(fn.__name__, fn.__doc__ or fn.__name__, "dilewati",
+                  "butuh media render / model STT, tidak dijalankan di CI")
+            continue
         try:
             fn()
         except Exception as err:  # noqa: BLE001 - uji tidak boleh mematikan yang lain
@@ -281,9 +290,13 @@ def main() -> None:
     baris = ["# Uji terima T01-T20", "", "| Kode | Uji | Status | Bukti |", "|---|---|---|---|"]
     for h in HASIL:
         baris.append(f"| {h['kode']} | {h['nama']} | {h['status']} | {h['bukti']} |")
-    jumlah = {s: sum(1 for h in HASIL if h["status"] == s) for s in ("lulus", "sebagian", "tidak")}
-    baris += ["", f"Ringkas: {jumlah['lulus']} lulus · {jumlah['sebagian']} sebagian · "
-                  f"{jumlah['tidak']} belum."]
+    jumlah = {s: sum(1 for h in HASIL if h["status"] == s)
+              for s in ("lulus", "sebagian", "tidak", "dilewati")}
+    ringkas = (f"Ringkas: {jumlah['lulus']} lulus · {jumlah['sebagian']} sebagian · "
+               f"{jumlah['tidak']} belum")
+    if jumlah["dilewati"]:
+        ringkas += f" · {jumlah['dilewati']} dilewati (butuh media)"
+    baris += ["", ringkas + "."]
     with open("logs/acceptance.md", "w", encoding="utf-8") as f:
         f.write("\n".join(baris) + "\n")
     print("\n".join(baris[-2:]))

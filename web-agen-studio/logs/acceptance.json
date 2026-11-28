@@ -45,7 +45,7 @@
     "kode": "T08",
     "nama": "Builder: dist/ bisa dibuka",
     "status": "lulus",
-    "bukti": "dist 23555 KB, rujukan hilang: tidak ada"
+    "bukti": "dist 46771 KB, rujukan hilang: tidak ada"
   },
   {
     "kode": "T09",
@@ -69,7 +69,7 @@
     "kode": "T12",
     "nama": "Voice: fallback terbukti",
     "status": "lulus",
-    "bukti": "diminta edge, dipakai piper, 13484 B"
+    "bukti": "diminta edge, dipakai gtts, 15936 B"
   },
   {
     "kode": "T13",

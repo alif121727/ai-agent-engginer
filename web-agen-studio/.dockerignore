@@ -1,0 +1,7 @@
+# Model LLM lokal 986 MB tidak ikut image; pipeline teks jatuh ke naskah tulisan tangan.
+assets/llm/
+assets/tts/*.onnx
+**/__pycache__/
+logs/acceptance.*
+logs/features.md
+logs/voice-check.*

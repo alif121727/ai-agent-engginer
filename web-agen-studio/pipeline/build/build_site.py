@@ -14,6 +14,7 @@ ANGARAN_HALAMAN = 8 * 1024 * 1024
 # langsung tanpa server lain.
 MEDIA = [
     ("out/video/hero.mp4", "hero.mp4"),
+    ("out/video/hero-narasi.mp4", "hero-narasi.mp4"),
     ("logs/video-check/detik-4.jpg", "detik-4.jpg"),
     ("logs/video-check/detik-10.jpg", "detik-10.jpg"),
     ("logs/video-check/detik-16.jpg", "detik-16.jpg"),

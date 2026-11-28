@@ -1,0 +1,5 @@
+# Kebutuhan minimum untuk menyajikan situs hasil build (bukan untuk merender
+# atau membuat suara). Model TTS/LLM tidak ikut image.
+Pillow==10.4.0
+numpy==1.26.4
+imageio-ffmpeg==0.5.1

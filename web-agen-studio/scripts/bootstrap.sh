@@ -70,7 +70,9 @@ echo "model OK: $MODEL"
 cat > "$TOOLS/env.sh" <<EOF
 # Dibuat oleh bootstrap.sh; sumber ini untuk memakai alat hasil bootstrap:
 #   source /workspace/tools/env.sh
-export PATH="$VENV/bin:$TOOLS/bin:\$PATH"
+# Venv ditaruh PALING BELAKANG: ia hanya berisi piper-tts, jadi kalau di depan
+# `python3` menunjuk ke venv tanpa pytest dan gerbang tes gagal palsu.
+export PATH="$TOOLS/bin:\$PATH:$VENV/bin"
 export PIPER_BIN="$VENV/bin/piper"
 export PIPER_MODEL="$MODEL"
 EOF

@@ -159,10 +159,14 @@ export async function claimNextJob(): Promise<Job | undefined> {
  * worker memperbarui `updated_at` tiap tahap, jadi job yang baru disentuh
  * tidak akan dianggap basi.
  */
-export async function requeueStaleRunning(staleMs = 15 * 60_000): Promise<string[]> {
-  const batas = new Date(Date.now() - staleMs).toISOString();
+export async function requeueStaleRunning(staleMs = 15 * 60_000, sekarang = Date.now()): Promise<string[]> {
+  const batas = new Date(sekarang - staleMs).toISOString();
+  // Batas inklusif. Dengan `<`, job yang `updated_at`-nya persis sama dengan
+  // batas (kasus ambang 0 saat worker start: klaim dan pemulihan bisa jatuh di
+  // milidetik yang sama) tidak ikut pulih, sehingga statusnya `running`
+  // selamanya — persis kesalahan yang ingin dicegah fungsi ini.
   const basi = await db().all<Job>(
-    `SELECT id FROM jobs WHERE status = 'running' AND updated_at < ?`,
+    `SELECT id FROM jobs WHERE status = 'running' AND updated_at <= ?`,
     [batas],
   );
   for (const row of basi) {

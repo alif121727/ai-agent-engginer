@@ -442,3 +442,27 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
   sepi dan `machine list` menampilkan `stopped` walau deploy sehat.
 - flyctl dipasang di `web-agen-studio/tools/bin/flyctl` (gitignored lewat
   `.dockerignore`, 108 MB — jangan ikut konteks Docker).
+
+## Renderer 3D: kamera, culling, dan efek (mahal dipelajari 28-11-2026)
+- Kamera ada **10,5 m di belakang hero**. Mobil yang mundur ke `z = -7` cuma
+  3,7 m dari kamera: bodinya menutupi sepertiga layar sebagai bidang abu
+  terang. Batas benar: `traffic.Z_BELAKANG = -3,0`, dipakai simulasi DAN
+  renderer (bodi, bayangan, pantulan). Dulu `z >= -9` untuk gambar dan
+  `Z_NEAR = -16` untuk simulasi — jangan kembalikan.
+- Gerbang penutup raksasa: `tests/check_video.py` mengukur `terang_maks_persen`
+  (luas piksel luma > 200 di 7 titik waktu). Sehat 2,66%, artefak lama ~30%.
+  Ambang 6%.
+- **Verifikasi visual wajib di frame penuh**, bukan hanya angka ringkasan: dua
+  bug besar (penutup raksasa, streak lensa) hanya terlihat di frame 1920x1080.
+- Streak lensa (`kilau`) sudah dicoba dan **dibuang**: di langit malam garisnya
+  terbaca sebagai goresan film. Efek hanya dipertahankan kalau terbaca benar.
+- Kabut ban (`pipeline/video/vfx.py`): sprite radial `_butir()` (lingkaran
+  keras = bola lampu, bukan uap). `alfa()` = naik 50 ms lalu turun ke nol tepat
+  di umur (0,45–0,95 dtk). `butir_aktif()` mengembalikan (px,py,r,alfa) supaya
+  siklus hidup bisa diuji tanpa gambar. Radius (6+72*umur)*skala, alfa puncak
+  ~150; 8 butir/frame → 171 butir terlihat, puncak 26 ms/frame di 1080p.
+- `SceneGraph(..., vfx_on=False)` dipakai gerbang untuk mengukur kontribusi
+  efek; grain memakai rng bersama sehingga urutan render kedua SceneGraph
+  harus sama.
+- Render 30 dtk @1080p = **555–602 dtk**; narasi gTTS ~2,5 menit. `run_all`
+  sekarang 12 tahap (tambah `uji VFX`).

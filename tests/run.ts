@@ -975,6 +975,17 @@ await check('worker baru memulihkan job yatim seketika, tanpa menunggu 15 menit'
   const pulih = await requeueStaleRunning(0);
   assert(pulih.includes(job.id), 'job yatim tidak dipulihkan saat worker start');
   assert((await getJob(job.id))?.status === 'queued', 'job yatim tetap running');
+
+  // Batas harus inklusif. Dengan `<`, job yang `updated_at`-nya persis sama
+  // dengan batas tidak pernah pulih; di mesin cepat klaim dan pemulihan bisa
+  // jatuh di milidetik yang sama dan uji ini gagal acak di CI. Waktu dipatok
+  // supaya perbandingan tepi itu benar-benar terjadi, bukan bergantung nasib.
+  const { db } = await import('../src/db/index.ts');
+  const patok = Date.now();
+  await db().run(`UPDATE jobs SET status = 'running', updated_at = ? WHERE id = ?`,
+    [new Date(patok).toISOString(), job.id]);
+  const pulihTepi = await requeueStaleRunning(0, patok);
+  assert(pulihTepi.includes(job.id), 'job dengan updated_at = batas tidak dipulihkan');
 });
 
 // ------------------------------------------------ pencarian model otomatis

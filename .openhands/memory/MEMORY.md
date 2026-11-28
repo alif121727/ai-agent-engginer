@@ -387,3 +387,7 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
 - Pantulan aspal: lipat y 0,42 (bukan 1,0) + z-0,35, lewat overlay RGBA; PIL polygon
   RGBA langsung tidak memblend.
 - `scripts/serve_ui.py` = server statis + /api/status + /api/jobs (baca report.json).
+- Kunci OpenAI user: /v1/models 200 tapi completion 429 `insufficient_quota`
+  (saldo 0) -> teks video ditulis tangan di `data/tagline.json`.
+- Pagar pembatas 3D: lewati segmen z<6,5 m (kalau tidak, jadi dinding raksasa).
+- `postfx.grade` butuh clamp luma; pangkat pecahan NaN -> frame hitam.

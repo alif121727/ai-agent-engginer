@@ -1,3 +1,5 @@
+> **Ringkasan semua dalam satu berkas: [`RANGKUMAN.md`](RANGKUMAN.md)** — angka hasil ukur, uji, yang belum, cara jalan ulang.
+
 # Web Agen Studio AI v2 (tahap pipeline)
 
 Repo ini berisi dua hal:

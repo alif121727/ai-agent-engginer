@@ -548,3 +548,23 @@ Detail panjang ada di `archive/MEMORY-full-2026-11-20.md` dan log harian.
 - Preflight piper dulu hanya `which piper` → laporan palsu di sandbox;
   sekarang `resolvePiperBin()` (PIPER_BIN, tools/venv, /opt/piper, PATH).
 
+
+## Banner "backend tidak terjangkau" itu bug, bukan server mati (2026-11-28)
+- `/api/health` dulu men-spawn `ffmpeg -version` **tiap panggilan** -> TTFB
+  1,5-2,2 dtk di mesin Fly 2 vCPU (connect+TLS cuma 80 ms). Sekarang hasilnya
+  di-cache 60 dtk (`ffmpegAvailable`, `resetFfmpegCache()` untuk tes).
+- `probeBackend` di studio dulu sekali coba, tenggang 4 dtk. Sekarang
+  `[4000, 8000, 8000]` dengan jeda 300 ms.
+- Cara memastikan bundel Pages memuat perbaikan: cari `AbortSignal.timeout`
+  dan `[4e3,8e3,8e3]` di `assets/studio.js?v=<hash>`; angka di-minify jadi
+  `8e3`, jadi grep "8000" GAGAL padahal ada.
+- Bukti browser: dari origin github.io, `POST /api/login` dengan kredensial
+  salah menampilkan "username/email atau password salah" (bukan banner, bukan
+  500) -> jalur UI->API produksi sehat; yang belum terbukti hanya kata sandi
+  akun asli.
+- Sesi `flyctl` di sandbox **hilang setiap reset** (`no access token
+  available`); deploy API butuh `flyctl auth login` (persetujuan kode device)
+  atau `FLY_API_TOKEN`.
+- Reset sandbox juga menghapus paket pip: `pytest`, `jsonschema`, `pillow`,
+  `scipy`. Pulihkan dengan `pip install -r requirements-dev.txt scipy`
+  sebelum menyimpulkan `scripts/check.sh` gagal.

@@ -52,9 +52,25 @@ export function ffprobe(file: string): ProbeInfo {
   }
 }
 
+/**
+ * `/api/health` dipanggil UI dan health check Fly. Men-spawn `ffmpeg -version`
+ * di setiap panggilan membuat TTFB 1,5-2 dtk di mesin 2 vCPU, cukup untuk
+ * membuat UI menyimpulkan "backend tidak terjangkau". Hasilnya di-cache.
+ */
+let ffmpegCache: { at: number; ok: boolean } | null = null;
+const FFMPEG_CACHE_MS = 60_000;
+
 export function ffmpegAvailable(): boolean {
+  const now = Date.now();
+  if (ffmpegCache && now - ffmpegCache.at < FFMPEG_CACHE_MS) return ffmpegCache.ok;
   const res = spawnSync('ffmpeg', ['-version'], { encoding: 'utf8' });
-  return res.status === 0;
+  const ok = res.status === 0;
+  ffmpegCache = { at: now, ok };
+  return ok;
+}
+
+export function resetFfmpegCache(): void {
+  ffmpegCache = null;
 }
 
 const filterCache = new Map<string, boolean>();

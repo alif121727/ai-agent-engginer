@@ -793,19 +793,27 @@ export function saveBackend(url: string): void {
   }
 }
 
-/** Cek satu kandidat backend; true kalau /api/health menjawab ok. */
-export async function probeBackend(base: string): Promise<boolean> {
-  try {
-    const r = await fetch(base.replace(/\/$/, '') + '/api/health', {
-      credentials: 'include',
-      signal: AbortSignal.timeout(4000),
-    });
-    if (!r.ok) return false;
-    const d = (await r.json()) as { ok?: boolean };
-    return Boolean(d?.ok);
-  } catch {
-    return false;
+/**
+ * Cek satu kandidat backend; true kalau /api/health menjawab ok.
+ *
+ * Mesin Fly yang baru bangun bisa butuh >4 dtk untuk menjawab sekali, dan
+ * percobaan tunggal membuat UI menampilkan "backend tidak terjangkau" padahal
+ * servernya sehat. Karena itu ada beberapa percobaan dengan tenggang melebar.
+ */
+export async function probeBackend(base: string, tenggangMs = [4000, 8000, 8000]): Promise<boolean> {
+  const url = base.replace(/\/$/, '') + '/api/health';
+  for (const ms of tenggangMs) {
+    try {
+      const r = await fetch(url, { credentials: 'include', signal: AbortSignal.timeout(ms) });
+      if (!r.ok) return false;
+      const d = (await r.json()) as { ok?: boolean };
+      if (d?.ok) return true;
+    } catch {
+      /* coba lagi dengan tenggang lebih panjang */
+    }
+    await new Promise((selesai) => setTimeout(selesai, 300));
   }
+  return false;
 }
 
 /** Hasil percobaan terakhir; UI memakainya untuk menjelaskan mode demo. */

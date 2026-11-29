@@ -1056,6 +1056,43 @@ await check('preflight: fotoreal wajib tanpa dependensi harus gagal', async () =
   assert(lap.wajibGagal.includes('fotoreal'), `wajibGagal: ${lap.wajibGagal.join(',')}`);
 });
 
+await check('health: ffmpeg diprobe sekali lalu di-cache (bukan spawn tiap panggilan)', async () => {
+  const { ffmpegAvailable, resetFfmpegCache } = await import('../src/render/ffmpeg.ts');
+  resetFfmpegCache();
+  assert(ffmpegAvailable(), 'ffmpeg harus terdeteksi di sandbox ini');
+  const mulai = Date.now();
+  for (let i = 0; i < 20; i++) ffmpegAvailable();
+  const ms = Date.now() - mulai;
+  assert(ms < 50, `20 panggilan cache harus <50 ms, ternyata ${ms} ms — berarti masih men-spawn`);
+});
+
+await check('probe backend: percobaan pertama gagal tidak langsung menyimpulkan mati', async () => {
+  const http = await import('node:http');
+  let jumlah = 0;
+  const server = http.createServer((req, res) => {
+    jumlah++;
+    if (jumlah === 1) { req.socket.destroy(); return; } // meniru percobaan yang timeout
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ ok: true }));
+  });
+  await new Promise<void>((siap) => server.listen(0, '127.0.0.1', siap));
+  const port = (server.address() as { port: number }).port;
+  try {
+    const { probeBackend } = await import('../studio/src/services/api.ts');
+    const ok = await probeBackend(`http://127.0.0.1:${port}`, [300, 1000, 1000]);
+    assert(ok, 'percobaan kedua yang berhasil harus dianggap backend hidup');
+    assert(jumlah === 2, `harus 2 percobaan, ternyata ${jumlah}`);
+  } finally {
+    server.close();
+  }
+});
+
+await check('probe backend: server yang benar-benar mati tetap dilaporkan mati', async () => {
+  const { probeBackend } = await import('../studio/src/services/api.ts');
+  const ok = await probeBackend('http://127.0.0.1:9', [200, 200]);
+  assert(!ok, 'port tertutup harus menghasilkan false, bukan true');
+});
+
 await check('provenance: aset lokal tidak diklaim punya penyedia berbayar', async () => {
   const { provenanceFrom } = await import('../src/render/provenance.ts');
   const p = provenanceFrom(['local', 'local']);
